@@ -15,6 +15,7 @@ import { RUBRIC_EXERCISES } from '../data/rubrics'
 import EvaluationView from './EvaluationView'
 import RubricReview from './RubricReview'
 import PageContainer from './PageContainer'
+import InfoToggle from './InfoToggle'
 
 const ALL_EXERCISES: EvaluationExercise[] = [...EVALUATION_EXERCISES, ...RUBRIC_EXERCISES]
 
@@ -93,7 +94,13 @@ export default function EvaluationList() {
 
   return (
     <PageContainer>
-      <h1 className="mb-1 text-2xl font-bold text-ink">Arviointi</h1>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold text-ink">Arviointi</h1>
+        <InfoToggle label="Miten arviointi toimii">
+          Vastaa tehtävään ja tarkista vastauksesi. Saat näkyviin pisteytyksen, jonka kriteerien perusteella arvioit
+          itse, montako pistettä vastauksesi ansaitsee.
+        </InfoToggle>
+      </div>
       {DRAFTS.length > 0 && (
         <div role="tablist" className="mb-5 mt-3 flex rounded-xl bg-surface p-1 shadow-sm ring-1 ring-ink/5">
           {(
@@ -122,11 +129,7 @@ export default function EvaluationList() {
         <RubricReview exercises={DRAFTS} />
       ) : (
         <>
-          <p className="mb-6 text-sm text-ink-dim">
-            Vastaa tehtävään ja tarkista vastauksesi. Saat näkyviin pisteytyksen, jonka kriteerien perusteella arvioit
-            itse, montako pistettä vastauksesi ansaitsee.
-          </p>
-          <div className="flex flex-col gap-3">
+          <div className={`flex flex-col gap-3 ${DRAFTS.length > 0 ? '' : 'mt-5'}`}>
             {EVALUATION_EXERCISES.map((exercise) => (
               <ExerciseButton
                 key={exercise.id}

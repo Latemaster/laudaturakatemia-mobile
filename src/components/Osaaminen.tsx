@@ -231,8 +231,7 @@ export default function Osaaminen({
 
   return (
     <PageContainer full>
-      <h1 className="mb-1 text-2xl font-bold text-ink">Osaaminen</h1>
-      <p className="mb-6 text-sm text-ink-dim">Tavoitteesi, ennusteesi ja edistymisesi.</p>
+      <h1 className="mb-6 text-2xl font-bold text-ink">Osaaminen</h1>
 
       {/* Laptops: the target on the left, the predicted grade with its
           esitiedot and Edistyminen ajan mittaan on the right, the chart

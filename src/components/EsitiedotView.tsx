@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { COURSES } from '../data/courses'
 import { COURSE_GRADES, COURSE_GRADE_LETTER, type CourseGrade, type CourseGrades } from '../data/courseGrades'
 import { XIcon } from './icons'
+import InfoToggle from './InfoToggle'
 import type { TopicCode } from '../types'
 import { useLayout } from '../layout/LayoutContext'
 
@@ -44,13 +45,15 @@ export default function EsitiedotView({ courseGrades, onCourseGradeChange, onClo
             <XIcon className="h-4 w-4" />
           </button>
         </div>
-        <p className="mb-6 text-sm text-ink-dim">
-          Valitse lukion kurssiarvosanasi (4–10). Napauta valittua uudelleen tyhjentääksesi. Tehtävien
-          vastaukset tarkentavat arviota.{' '}
+        <div className="mb-6 flex flex-wrap items-center gap-x-2 text-sm text-ink-dim">
           <span className="font-semibold text-ink">
             {filled}/{COURSES.length} täytetty
           </span>
-        </p>
+          <InfoToggle label="Mitä esitiedot ovat">
+            Valitse lukion kurssiarvosanasi (4–10). Napauta valittua uudelleen tyhjentääksesi. Tehtävien vastaukset
+            tarkentavat arviota.
+          </InfoToggle>
+        </div>
 
         <div className="rounded-3xl border border-ink/10 bg-surface px-5 pb-4 pt-1 shadow-sm">
           <ul className="flex flex-col divide-y divide-ink/5 border-b border-ink/5">

@@ -90,10 +90,7 @@ export default function TargetGradeView({ targetGrade, onTargetGradeChange, onCl
 
   const planIntro = (
     <>
-      <h2 className="mb-1 mt-2 text-lg font-bold text-ink">Tavoite perustuu näihin kursseihin</h2>
-      <p className="mb-3 text-xs text-ink-dim">
-        Suositellut painottaa näitä kursseja: ensin ne, joita sinun kannattaa harjoitella eniten.
-      </p>
+      <h2 className="mb-3 mt-2 text-lg font-bold text-ink">Tavoite perustuu näihin kursseihin</h2>
     </>
   )
 
@@ -131,9 +128,6 @@ export default function TargetGradeView({ targetGrade, onTargetGradeChange, onCl
             <h1 id="target-grade-title" className="text-2xl font-bold text-ink">
               Aseta tavoite
             </h1>
-            <p className="mt-1 text-sm text-ink-dim">
-              Tavoitearvosana ohjaa Suositellut-syötettä ja sitä, mitä Osaaminen-sivu seuraa.
-            </p>
           </div>
           <button
             type="button"
@@ -164,7 +158,7 @@ export default function TargetGradeView({ targetGrade, onTargetGradeChange, onCl
       className="grid-bg fixed inset-0 z-40 overflow-y-auto bg-page px-6 pb-10 pt-[calc(env(safe-area-inset-top)+1.25rem)]"
     >
       <div className="mx-auto w-full max-w-md">
-        <div className="mb-1 flex items-start justify-between gap-3">
+        <div className="mb-6 flex items-start justify-between gap-3">
           <h1 id="target-grade-title" className="text-2xl font-bold text-ink">
             Aseta tavoite
           </h1>
@@ -177,9 +171,6 @@ export default function TargetGradeView({ targetGrade, onTargetGradeChange, onCl
             <XIcon className="h-4 w-4" />
           </button>
         </div>
-        <p className="mb-6 text-sm text-ink-dim">
-          Tavoitearvosana ohjaa Suositellut-syötettä ja sitä, mitä Osaaminen-sivu seuraa.
-        </p>
 
         {picker}
 

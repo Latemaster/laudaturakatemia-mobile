@@ -21,13 +21,12 @@ export default function CourseList({ onSelect, knowledge, targetGrade }: CourseL
   const flags = getCourseFlags(knowledge, targetGrade, points)
   return (
     <PageContainer wide>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold text-ink">Kurssit</h1>
         <InfoToggle label="Mitä merkit tarkoittavat">
           <CourseFlagLegend />
         </InfoToggle>
       </div>
-      <p className="mb-6 text-sm text-ink-dim">Valitse kurssi, jota haluat harjoitella.</p>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {COURSES.map((course, index) => {
           const pct = getCourseProgressPct(course.code, points)

@@ -110,12 +110,6 @@ export default function FeedInfo({
 
   const body = (
     <div className="text-sm leading-relaxed text-ink-dim">
-      <p className="mb-5">
-        Syöte lähtee tavoitearvosanasi <span className="font-semibold text-ink">{targetGrade}</span>{' '}
-        lukusuunnitelmasta ja siitä, miten osaat sen kurssit. Täällä voit muokata, millaisia tehtäviä se
-        tarjoaa.
-      </p>
-
       <h3 className={sectionTitle}>Esitiedot</h3>
       <button
         type="button"
@@ -169,7 +163,13 @@ export default function FeedInfo({
 
       {longTasks && (
         <>
-          <h3 className={sectionTitle}>Pitkien tehtävien vaikeustaso</h3>
+          <div className="mb-2 flex flex-wrap items-center gap-x-2">
+            <h3 className={sectionTitle.replace('mb-2 ', '')}>Pitkien tehtävien vaikeustaso</h3>
+            <InfoToggle label="Miten vaikeustaso toimii">
+              Kultakin kurssilta tulee ne valituista tasoista, joita tavoitteesi {targetGrade} lukusuunnitelma sille
+              pyytää.
+            </InfoToggle>
+          </div>
           <div className="mb-2 flex flex-col gap-2">
             {FEED_DIFFICULTIES.map((option) => {
               const on = prefs.difficulties.includes(option.value)
@@ -200,9 +200,7 @@ export default function FeedInfo({
               )
             })}
           </div>
-          <p className="mb-5 px-1 text-xs">
-            Kultakin kurssilta tulee ne valituista tasoista, joita lukusuunnitelma sille pyytää.
-          </p>
+          <div className="mb-5" />
         </>
       )}
 
@@ -239,14 +237,14 @@ export default function FeedInfo({
               </ul>
             </>
           )}
-          <p>Jo tekemäsi tehtävät siirtyvät loppuun.</p>
+          <p className="mb-2">Jo tekemäsi tehtävät siirtyvät loppuun.</p>
+          <p>
+            {ownOrder
+              ? 'Ylimmät tulevat syötteessä ensin.'
+              : 'Jos muutat järjestystä, omasi jää voimaan.'}
+          </p>
         </InfoToggle>
       </div>
-      <p className="mb-3 text-xs">
-        {ownOrder
-          ? 'Oma järjestyksesi. Ylimmät tulevat syötteessä ensin.'
-          : 'Järjestys seuraa osaamistasi ja tavoitettasi. Jos muutat järjestystä, omasi jää voimaan.'}
-      </p>
       <ol className="mb-4 mt-5 flex flex-col gap-4">
         {courses.map((code, index) => (
           <li
@@ -331,8 +329,7 @@ export default function FeedInfo({
       )}
 
       <p className="rounded-xl bg-surface-2 p-3 text-xs">
-        Yhteensä <span className="font-semibold text-ink">{cardCount} korttia</span>. Tavoitteen voit vaihtaa
-        Osaaminen-sivulta.
+        Yhteensä <span className="font-semibold text-ink">{cardCount} korttia</span>.
       </p>
     </div>
   )

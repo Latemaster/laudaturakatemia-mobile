@@ -66,7 +66,6 @@ export default function RubricPanel({
       <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-[calc(env(safe-area-inset-top)+1rem)]">
         <div className="pt-1">
           <h2 className="text-lg font-semibold leading-snug text-ink">Pisteytys</h2>
-          <p className="text-xs text-ink-dim">Käy kriteerit läpi ja anna vastauksellesi pisteet.</p>
         </div>
         <button
           type="button"

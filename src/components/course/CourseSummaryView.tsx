@@ -114,7 +114,7 @@ export default function CourseSummaryView({ code }: { code: TopicCode }) {
               Tiivistelmä
             </span>
             <h1 className="mt-3 text-2xl font-bold text-ink">{title}</h1>
-            <p className="mt-1 text-sm text-ink-dim">{modules.length} aihetta · valitse aihe, josta haluat aloittaa</p>
+            <p className="mt-1 text-sm text-ink-dim">{modules.length} aihetta</p>
           </header>
           <ol className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-ink/5">
             {modules.map((module, index) => (

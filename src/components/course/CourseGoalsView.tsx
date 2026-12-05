@@ -111,7 +111,7 @@ export default function CourseGoalsView({ code }: { code: TopicCode }) {
         </span>
         <h1 className="mt-3 text-2xl font-bold text-ink">{parsed.title || `${code}: ${COURSE_MAP[code].name}`}</h1>
         <p className="mt-1 text-sm text-ink-dim">
-          Merkitse, kuinka hyvin osaat kunkin tavoitteen · {rated} / {total} arvioitu
+          {rated} / {total} arvioitu
         </p>
       </header>
 
