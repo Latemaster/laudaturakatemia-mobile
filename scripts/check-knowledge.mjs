@@ -186,16 +186,17 @@ try {
     const after = K.computeKnowledge(state, all(8)).overall
     check(after.pct >= before.pct, `grades 8, then 4/6 quick right per course: prediction does not drop (${before.pct} → ${after.pct} %)`)
     check(after.certainty < K.CERTAINTY_KOHTALAINEN, `60 quick exercises are still Epävarma (${Math.round(after.certainty * 100)} %)`)
-    const cert = (quickPerCourse, tasks, grades = 10) =>
-      K.getPredictionCertainty({ quick: Object.fromEntries(COURSES.map(({ code }) => [code, quickPerCourse])), tasks, grades })
+    check(after.evidence.points === 60, 'attempted points: one per quick exercise')
+    const cert = (points, grades = 10) => K.getPredictionCertainty({ points, grades })
     const pct = (value) => `${Math.round(value * 100)} %`
-    check(cert(0, 0) <= 0.2, `all ten grades alone: at most 20 % (${pct(cert(0, 0))})`)
-    check(cert(10, 0) < K.CERTAINTY_KOHTALAINEN, `100 exercises are Epävarma (${pct(cert(10, 0))})`)
-    check(cert(10, 10) >= K.CERTAINTY_KOHTALAINEN, `110 exercises are Kohtalainen (${pct(cert(10, 10))})`)
-    check(cert(15, 40) < K.CERTAINTY_VARMA, `190 exercises are not yet Varma (${pct(cert(15, 40))})`)
-    check(cert(15, 50) >= K.CERTAINTY_VARMA, `200 exercises are Varma (${pct(cert(15, 50))})`)
-    check(cert(100, 0) < K.CERTAINTY_VARMA, `quick exercises alone never reach Varma (${pct(cert(100, 0))})`)
-    check(K.getPredictionCertainty({ quick: { MAA2: 200 }, tasks: 0, grades: 0 }) === K.QUICK_CAP_PER_COURSE * 0.8 / K.CERTAINTY_FULL_UNITS, 'quick exercises are capped per course')
+    check(cert(0) === 0.2, `all ten grades alone: 20 % (${pct(cert(0))})`)
+    check(cert(149) < K.CERTAINTY_KOHTALAINEN, `149 points attempted: Epävarma (${pct(cert(149))})`)
+    check(cert(150) >= K.CERTAINTY_KOHTALAINEN, `150 points attempted: Kohtalainen (${pct(cert(150))})`)
+    check(cert(274) < K.CERTAINTY_VARMA, `274 points attempted: not yet Varma (${pct(cert(274))})`)
+    check(cert(275) >= K.CERTAINTY_VARMA, `275 points attempted: Varma (${pct(cert(275))})`)
+    check(cert(1000) === 1 && cert(1000, 0) === 0.8, 'full points and all grades: 100 %; no grades: 80 %')
+    const task = K.recordAttempt(K.EMPTY_KNOWLEDGE, 'maa2-task-OSAI_T1', 3, 4)
+    check(K.computeKnowledge(task, {}).overall.evidence.points === 4, 'an open task counts its points')
   }
 
   console.log('\nKaava')

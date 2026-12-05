@@ -13,8 +13,7 @@ import type { FoundGap } from '../data/foundGap'
 import {
   CERTAINTY_KOHTALAINEN,
   CERTAINTY_VARMA,
-  QUICK_CAP_PER_COURSE,
-  countQuick,
+  CERTAINTY_FULL_POINTS,
   type Knowledge,
   type PredictionEvidence,
 } from '../data/knowledge'
@@ -56,7 +55,8 @@ const CERTAINTY_LEVELS = [
 ]
 
 function certaintyLevel(certainty: number): { label: string; color: string } {
-  const at = Math.min(1, Math.max(0, certainty))
+  // The shown whole percentage decides the word, so "50 %" never reads Epävarma.
+  const at = Math.min(100, Math.max(0, Math.round(certainty * 100))) / 100
   const index = at >= CERTAINTY_VARMA ? 2 : at >= CERTAINTY_KOHTALAINEN ? 1 : 0
   const { label, start, from, to } = CERTAINTY_LEVELS[index]
   const end = CERTAINTY_LEVELS[index + 1]?.start ?? 1
@@ -64,17 +64,12 @@ function certaintyLevel(certainty: number): { label: string; color: string } {
   return { label, color: `color-mix(in srgb, ${to} ${within}%, ${from})` }
 }
 
-// The bar's three zones, as wide as the certainty words: Epävarma to 50 %,
-// Kohtalainen to 75 %, Varma to the end.
-const CERTAINTY_ZONES = CERTAINTY_LEVELS.map((level, index) => ({
-  label: level.label.toLowerCase(),
-  start: level.start,
-  end: CERTAINTY_LEVELS[index + 1]?.start ?? 1,
-}))
+// The bar's colours, red to amber to green, changing where the words do.
+const SCALE_COLORS = `linear-gradient(to right, #d9636f, #d98a3d ${CERTAINTY_KOHTALAINEN * 100}%, #2f9e6e ${CERTAINTY_VARMA * 100}%)`
 
-// How sure the prediction is (getPredictionCertainty): a bar filled to the
-// certainty, in the colour of its word, over the three zones with their
-// borders marked. Empty before there is a prediction.
+// How sure the prediction is (getPredictionCertainty): one continuous bar
+// from epävarma to varma, filled to the certainty. Empty before there is a
+// prediction.
 function CertaintyBar({ certainty, known }: { certainty: number; known: boolean }) {
   const pct = Math.round(certainty * 100)
   const level = certaintyLevel(certainty)
@@ -96,39 +91,24 @@ function CertaintyBar({ certainty, known }: { certainty: number; known: boolean 
         aria-valuemax={100}
         aria-valuenow={pct}
         aria-valuetext={known ? `${pct} %, ${level.label.toLowerCase()}` : 'Ei ennustetta'}
-        className="relative h-2.5 w-full overflow-hidden rounded-full bg-ink/10"
+        className="h-2.5 w-full overflow-hidden rounded-full bg-ink/10"
       >
         <span
-          className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700"
-          style={{ width: `${shown}%`, backgroundColor: level.color }}
+          className="block h-full transition-[clip-path] duration-700"
+          style={{ backgroundImage: SCALE_COLORS, clipPath: `inset(0 ${100 - shown}% 0 0 round 9999px)` }}
         />
-        {CERTAINTY_ZONES.slice(1).map((zone) => (
-          <span
-            key={zone.label}
-            aria-hidden
-            className="absolute inset-y-0 w-0.5 bg-surface"
-            style={{ left: `calc(${zone.start * 100}% - 1px)` }}
-          />
-        ))}
       </div>
-      <div className="relative mt-1 h-4 text-[11px] font-medium text-ink-dim">
-        {CERTAINTY_ZONES.map((zone) => (
-          <span
-            key={zone.label}
-            className="absolute text-center"
-            style={{ left: `${zone.start * 100}%`, width: `${(zone.end - zone.start) * 100}%` }}
-          >
-            {zone.label}
-          </span>
-        ))}
+      <div className="mt-1 flex justify-between text-[11px] font-medium text-ink-dim">
+        <span>epävarma</span>
+        <span>varma</span>
       </div>
     </div>
   )
 }
 
 // What the certainty rests on, under its bar.
-function evidenceLine({ grades, quick, tasks }: PredictionEvidence): string {
-  return `Pohjana ${grades}/10 kurssiarvosanaa, ${countQuick(quick)} pikatehtävää ja ${tasks} avointa tehtävää.`
+function evidenceLine({ grades, points }: PredictionEvidence): string {
+  return `Pohjana ${grades}/10 kurssiarvosanaa ja ${Math.round(points)} yritettyä tehtäväpistettä.`
 }
 
 // One ring's box under the rings, with a dot in the ring's colour: where
@@ -236,10 +216,10 @@ export default function Osaaminen({
         <li>Kurssi, josta ei ole arvosanaa eikä vastauksia, lasketaan nollaksi.</li>
       </ul>
       <p className="mb-2">
-        Varmuus kasvaa hitaasti sitä mukaa, kun teet tehtäviä. Pelkät kurssiarvosanat antavat enintään 20 %. Jokainen
-        tehtävä lasketaan kerran, mutta pikatehtäviä enintään {QUICK_CAP_PER_COURSE} kurssia kohden, joten niitä
-        kannattaa tehdä monelta kurssilta. Arvio on epävarma alle 50 %:n, kohtalainen 50–75 % (noin 110 tehtävää) ja
-        varma siitä ylöspäin (noin 200 tehtävää).
+        Varmuus kasvaa sitä mukaa, kun yrität tehtäviä: pikatehtävä on yksi piste, avoin tehtävä sen pisteet. Pelkät
+        kurssiarvosanat antavat enintään 20 %, ja loppu täyttyy, kun yritettyjä pisteitä on {CERTAINTY_FULL_POINTS}.
+        Arvio on epävarma alle 50 %:n, kohtalainen 50–75 % (noin 150 pistettä) ja varma siitä ylöspäin (noin 275
+        pistettä).
       </p>
       <p>
         Kurssien Keskity- ja Vahva-merkit vertaavat osaamistasi ja edistymistäsi siihen, mitä tavoitteesi vaatii

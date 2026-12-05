@@ -227,20 +227,17 @@ function scoreOf({ earned, attempted }: Evidence, grade: CourseGrade | undefined
 // an 8 is about 35 %, not 63 %. So answering tasks tends to lift the
 // prediction rather than drop it.
 //
-// How sure it is grows with the volume of answers, in units out of
-// CERTAINTY_FULL_UNITS, on top of the course grades:
-//   - course grades give at most GRADES_CERTAINTY, all ten filled in,
-//   - every exercise answered is one unit: a quick exercise (at most
-//     QUICK_CAP_PER_COURSE per course, so they have to spread out) or a
-//     scored open task, however many points it has.
-// About 110 exercises make it Kohtalainen and about 200 Varma.
+// How sure it is grows with the points attempted: course grades give at
+// most GRADES_CERTAINTY (all ten filled in), and the rest fills as the
+// points of the exercises answered reach CERTAINTY_FULL_POINTS. A quick
+// exercise is one point, an open task its points. About 150 points make it
+// Kohtalainen and about 275 Varma.
 //
 // A quick exercise is easier than the exam, so for the prediction a right
 // answer is worth QUICK_EXAM_VALUE of an exam task's points: quick
 // exercises alone can lift a course to about E, open tasks beyond.
 export const QUICK_EXAM_VALUE = 0.6
-export const CERTAINTY_FULL_UNITS = 290
-export const QUICK_CAP_PER_COURSE = 15
+export const CERTAINTY_FULL_POINTS = 400
 export const GRADES_CERTAINTY = 0.2
 
 // Words for the certainty: under half Epävarma, then Kohtalainen, from 75 %
@@ -249,22 +246,16 @@ export const CERTAINTY_KOHTALAINEN = 0.5
 export const CERTAINTY_VARMA = 0.75
 
 export interface PredictionEvidence {
-  // Quick exercises answered, per course.
-  quick: Partial<Record<TopicCode, number>>
-  // Open tasks scored.
-  tasks: number
+  // Points of the exercises answered: one per quick exercise, an open
+  // task's points.
+  points: number
   // Courses with a grade filled in.
   grades: number
 }
 
-export function countQuick(quick: PredictionEvidence['quick']): number {
-  return Object.values(quick).reduce((sum, count) => sum + (count ?? 0), 0)
-}
-
-export function getPredictionCertainty({ quick, tasks, grades }: PredictionEvidence): number {
-  const quickCounted = Object.values(quick).reduce((sum, count) => sum + Math.min(QUICK_CAP_PER_COURSE, count ?? 0), 0)
+export function getPredictionCertainty({ points, grades }: PredictionEvidence): number {
   const fromGrades = (GRADES_CERTAINTY * grades) / COURSES.length
-  return Math.min(1, fromGrades + (1 - GRADES_CERTAINTY) * ((quickCounted + tasks) / CERTAINTY_FULL_UNITS))
+  return fromGrades + (1 - GRADES_CERTAINTY) * Math.min(1, points / CERTAINTY_FULL_POINTS)
 }
 
 function predictedShare({ earned, attempted }: Evidence, grade: CourseGrade | undefined): number {
@@ -282,7 +273,7 @@ function addEvidence<K>(map: Map<K, Evidence>, key: K, earned: number, attempted
 export function computeKnowledge(state: KnowledgeState, courseGrades: CourseGrades): Knowledge {
   const byCourse = new Map<TopicCode, Evidence>()
   const byTheme = new Map<ThemeId, Evidence>()
-  const evidence: PredictionEvidence = { quick: {}, tasks: 0, grades: 0 }
+  const evidence: PredictionEvidence = { points: 0, grades: 0 }
   const forPrediction = new Map<TopicCode, Evidence>()
   for (const [cardId, attempt] of Object.entries(state.attempts)) {
     const tagging = TAGGED_CARDS.get(cardId)
@@ -290,8 +281,7 @@ export function computeKnowledge(state: KnowledgeState, courseGrades: CourseGrad
     const max = attempt.max ?? 1
     const code = tagging.card.topic.code
     const isTask = tagging.card.type === 'task'
-    if (isTask) evidence.tasks += 1
-    else evidence.quick[code] = (evidence.quick[code] ?? 0) + 1
+    evidence.points += max
     addEvidence(forPrediction, code, attempt.result * max * (isTask ? 1 : QUICK_EXAM_VALUE), max)
     addEvidence(byCourse, tagging.card.topic.code, attempt.result * max, max)
     for (const themeId of tagging.themes) addEvidence(byTheme, themeId, attempt.result * max, max)
