@@ -11,6 +11,8 @@ import { CheckIcon, ListCheckIcon, PencilIcon, XIcon } from './icons'
 import { useLayout } from '../layout/LayoutContext'
 import PointsBadge, { CardGlow, QUICK_POINTS_HINT, useQuickPoints } from './course/PointsBadge'
 import { WrongShake } from './Celebrations'
+import QuickReveal from './QuickReveal'
+import { useTracking } from '../auth/AuthContext'
 
 interface ExerciseCardViewProps {
   card: ExerciseCard
@@ -283,6 +285,38 @@ function NumericExercise({ card, onAnswer }: { card: Extract<ExerciseCard, { kin
 export function ExerciseBody({ card, onAnswer, split = false }: ExerciseCardViewProps & { split?: boolean }) {
   const Visual = card.visual ? VISUALS[card.visual] : null
   const isSliderAnswer = card.kind === 'numeric' && card.answerVia === 'slider'
+  // Logged out there is nothing to answer: the visual to play with and
+  // "Näytä vastaus".
+  const tracking = useTracking()
+
+  if (!tracking) {
+    if (split) {
+      const question = <h3 className="mb-6 text-2xl font-semibold leading-snug text-ink">{card.question}</h3>
+      return Visual ? (
+        <SplitColumns
+          left={
+            <>
+              {question}
+              <QuickReveal card={card} />
+            </>
+          }
+          right={<Visual />}
+        />
+      ) : (
+        <SplitColumns left={question} right={<QuickReveal card={card} />} />
+      )
+    }
+    return (
+      <>
+        {Visual && (
+          <div className="mb-4">
+            <Visual />
+          </div>
+        )}
+        <QuickReveal card={card} />
+      </>
+    )
+  }
 
   if (split) {
     const question = <h3 className="mb-6 text-2xl font-semibold leading-snug text-ink">{card.question}</h3>
@@ -338,6 +372,7 @@ export function ExerciseBody({ card, onAnswer, split = false }: ExerciseCardView
 export default function ExerciseCardView({ card, onAnswer }: ExerciseCardViewProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const { isDesktop } = useLayout()
+  const tracking = useTracking()
   // The exercise's one point, in a tile like the long tasks' (phones). An
   // answer in the full-screen view lights that view's edges, and the
   // card's tile and glow wait until it closes.
@@ -365,7 +400,7 @@ export default function ExerciseCardView({ card, onAnswer }: ExerciseCardViewPro
         header={
           <div className="flex items-center justify-between gap-3">
             <div className="-mb-2">{kind}</div>
-            <PointsBadge points={points} celebrate={celebrate} hint={QUICK_POINTS_HINT} compact />
+            {tracking && <PointsBadge points={points} celebrate={celebrate} hint={QUICK_POINTS_HINT} compact />}
           </div>
         }
       >
@@ -373,7 +408,7 @@ export default function ExerciseCardView({ card, onAnswer }: ExerciseCardViewPro
           className="px-5 pb-5 pt-4"
           isExpanded={isExpanded}
           onExpandedChange={setIsExpanded}
-          overflowAction={{ label: 'Vastaa koko näytöllä' }}
+          overflowAction={{ label: tracking ? 'Vastaa koko näytöllä' : 'Näytä koko tehtävä' }}
         >
           <h2 className={`mb-4 font-semibold leading-snug text-ink ${isExpanded ? 'mr-12 text-2xl' : 'text-xl'}`}>
             {card.question}

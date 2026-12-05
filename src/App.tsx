@@ -27,6 +27,9 @@ import EsittelyPage from './pages/EsittelyPage'
 import TuePage from './pages/TuePage'
 import MahdollistajatPage from './pages/MahdollistajatPage'
 import SectionOnboarding from './components/SectionOnboarding'
+import AccountButton from './components/AccountButton'
+import LoginPrompt from './components/LoginPrompt'
+import { useTracking } from './auth/AuthContext'
 import CoachMark from './components/CoachMark'
 import {
   getTourSteps,
@@ -39,6 +42,8 @@ import {
 
 function App() {
   const isDesktop = useIsDesktopViewport()
+  // Logged out, the app is an exercise bank: no points, answers or Osaaminen.
+  const tracking = useTracking()
   // Laptops open on the site's front page; phones go straight to the feed.
   const [requestedSection, setSection] = useState<AppSection>(() => (isDesktop ? 'etusivu' : 'suositellut'))
   // Etusivu and Mahdollistajat only exist in the laptop layout; if the
@@ -214,7 +219,8 @@ function App() {
       {section === 'kurssit' && !isDesktop && !selectedCourse && (
         <CourseList onSelect={setSelectedCourse} knowledge={knowledge} targetGrade={targetGrade} />
       )}
-      {section === 'osaaminen' && (
+      {section === 'osaaminen' && !tracking && <LoginPrompt />}
+      {section === 'osaaminen' && tracking && (
         <Osaaminen
           targetGrade={targetGrade}
           onTargetGradeChange={setTargetGrade}
@@ -253,7 +259,7 @@ function App() {
           onBack={section === 'kurssit' && selectedCourse ? () => setSelectedCourse(null) : undefined}
           backLabel="Takaisin kursseihin"
           intro={
-            section === 'suositellut' ? (
+            section === 'suositellut' && tracking ? (
               <FeedIntroCard
                 targetGrade={targetGrade}
                 courseGrades={courseGrades}
@@ -267,11 +273,16 @@ function App() {
   )
 
   const pointsMeter = (
-    <PointsMeter
-      targetGrade={targetGrade}
-      onOpen={() => handleSelectSection('osaaminen')}
-      laptop={isDesktop}
-    />
+    <div className={`flex shrink-0 items-center ${isDesktop ? 'gap-4' : 'gap-1.5'}`}>
+      {tracking && (
+        <PointsMeter
+          targetGrade={targetGrade}
+          onOpen={() => handleSelectSection('osaaminen')}
+          laptop={isDesktop}
+        />
+      )}
+      <AccountButton laptop={isDesktop} />
+    </div>
   )
 
   if (!isDesktop) {

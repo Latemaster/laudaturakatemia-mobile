@@ -142,3 +142,12 @@ export function ChartIcon({ className }: IconProps) {
     </svg>
   )
 }
+
+export function UserIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className={className}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5" strokeLinecap="round" />
+    </svg>
+  )
+}

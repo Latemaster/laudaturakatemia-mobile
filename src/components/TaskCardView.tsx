@@ -20,6 +20,7 @@ import { evaluationId } from './course/exerciseState'
 import { WrongShake } from './Celebrations'
 import { awardPoints } from '../data/points'
 import { useLayout } from '../layout/LayoutContext'
+import { useTracking } from '../auth/AuthContext'
 
 interface TaskCardViewProps {
   card: TaskCard
@@ -57,6 +58,8 @@ export default function TaskCardView({
   const handleOverflowChange = useCallback((overflowing: boolean) => setIsOverflowing(overflowing), [])
   const { problem } = card
   const { isDesktop } = useLayout()
+  // Logged out: the problem and its solution only, no answering or points.
+  const tracking = useTracking()
   const rubricExercise = useMemo(() => RUBRIC_EXERCISES.find((e) => e.id === evaluationId(card)), [card])
   const parts = useMemo(
     () => answerPartsFromRubric(rubricExercise?.parts) ?? answerPartsFromPrompt(problem.promptBlocks),
@@ -73,7 +76,7 @@ export default function TaskCardView({
   // in the full-screen views, so leaving one resets it.
   function handleExpandedChange(expanded: boolean) {
     setIsExpanded(expanded)
-    if (!expanded) setShowSolution(false)
+    if (!expanded && tracking) setShowSolution(false)
   }
 
   function openAnswer() {
@@ -127,7 +130,7 @@ export default function TaskCardView({
               {problem.section} · {problem.title}
             </h2>
           </div>
-          {points && (
+          {points && tracking && (
             <div className="shrink-0">
               <PointsBadge points={points} onOpen={openCheck} celebrate={celebrate} compact />
             </div>
@@ -145,9 +148,9 @@ export default function TaskCardView({
         onOverflowChange={handleOverflowChange}
         // Unanswered, the footer button takes over (see below). Once
         // answered, a button over the fade opens the whole problem.
-        overflowAction={isDesktop ? undefined : hasAnswered ? { label: 'Näytä koko tehtävä' } : 'fade'}
+        overflowAction={isDesktop ? undefined : hasAnswered || !tracking ? { label: 'Näytä koko tehtävä' } : 'fade'}
       >
-        {isExpanded && hasAnswered && (
+        {isExpanded && (hasAnswered || !tracking) && (
           // Sits left of ExpandableBox's close button, which is fixed at the
           // top right of the expanded view.
           <div className="mb-4 mr-12 flex justify-end">
@@ -163,7 +166,18 @@ export default function TaskCardView({
           above the editor. */}
       {!isExpanded && (
         <div className={isDesktop ? 'mt-4' : 'shrink-0 border-t border-ink/10 px-4 py-3'}>
-          {hasAnswered ? (
+          {!tracking ? (
+            <button
+              type="button"
+              onClick={toggleSolution}
+              aria-pressed={showSolution}
+              className={`w-full rounded-2xl px-4 py-3 text-center font-semibold transition-colors ${
+                showSolution ? 'bg-surface text-accent ring-1 ring-ink/10' : 'bg-accent text-white shadow-md'
+              }`}
+            >
+              {showSolution ? 'Takaisin tehtävään' : 'Näytä ratkaisu'}
+            </button>
+          ) : hasAnswered ? (
             <button
               type="button"
               onClick={openAnswer}

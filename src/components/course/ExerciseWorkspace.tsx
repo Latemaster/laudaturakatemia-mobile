@@ -31,6 +31,8 @@ import PointsBadge, {
 } from './PointsBadge'
 import { WrongShake } from '../Celebrations'
 import { awardPoints } from '../../data/points'
+import { useTracking } from '../../auth/AuthContext'
+import SolutionToggle from '../SolutionToggle'
 
 // Laptop Kurssit › Tehtävät: every exercise in the same frame, a box of
 // fixed size that fills the panel and never scrolls, so stepping through
@@ -525,6 +527,7 @@ function QuickExerciseWorkspace({
   onAnswer: (correct: boolean) => void
 }) {
   const { points, celebrate, wrong, answer } = useQuickPoints(card.id, onAnswer)
+  const tracking = useTracking()
   return (
     <ExerciseFrame
       course={course}
@@ -536,13 +539,34 @@ function QuickExerciseWorkspace({
       }
       title={title}
       badge={badge}
-      points={points}
+      points={tracking ? points : undefined}
       pointsHint={QUICK_POINTS_HINT}
       celebrate={celebrate}
       wrong={wrong}
-      answered={points.done}
+      answered={tracking && points.done}
     >
       <ExerciseBody card={card} onAnswer={answer} split />
+    </ExerciseFrame>
+  )
+}
+
+// An open-answer problem while logged out: no answer area or points, just
+// the problem, scrollable, and "Näytä ratkaisu" in place of it.
+function TaskPracticeWorkspace({ card, title, badge, course }: { card: TaskCard; title: string; badge: string; course?: Topic }) {
+  const [showSolution, setShowSolution] = useState(false)
+  return (
+    <ExerciseFrame
+      kind={<KindLabel icon={<PencilIcon />} label={showSolution ? 'Ratkaisu' : 'Tehtävä'} />}
+      title={title}
+      badge={badge}
+      course={course}
+      actions={<SolutionToggle showSolution={showSolution} onToggle={() => setShowSolution((v) => !v)} />}
+    >
+      <div key={String(showSolution)} className="min-h-0 min-w-0 flex-1 overflow-y-auto px-7 pb-7 pt-5">
+        <div className="mx-auto max-w-3xl text-base leading-relaxed text-ink">
+          <ProblemBlocks blocks={showSolution ? card.problem.answerBlocks : card.problem.promptBlocks} />
+        </div>
+      </div>
     </ExerciseFrame>
   )
 }
@@ -571,6 +595,7 @@ interface ExerciseWorkspaceProps {
 export default function ExerciseWorkspace(props: ExerciseWorkspaceProps) {
   const { card, title, badge } = props
   const course = props.showCourse ? card.topic : undefined
+  const tracking = useTracking()
   if (card.type === 'exercise') {
     return (
       <QuickExerciseWorkspace
@@ -583,6 +608,7 @@ export default function ExerciseWorkspace(props: ExerciseWorkspaceProps) {
     )
   }
   if (card.type !== 'task') return null
+  if (!tracking) return <TaskPracticeWorkspace card={card} title={title} badge={badge} course={course} />
   return (
     <TaskWorkspace
       card={card}

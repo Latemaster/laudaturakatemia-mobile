@@ -39,8 +39,8 @@ export default function PointsMeter({ targetGrade, onOpen, laptop = false }: Pro
         }`}
       >
         <ActivityRings
-          size={laptop ? 44 : 40}
-          stroke={laptop ? 6 : 5.5}
+          size={laptop ? 44 : 36}
+          stroke={laptop ? 6 : 5}
           outer={outer}
           state={state}
           center={<span className="text-[11px] font-bold leading-none text-ink">{targetGrade}</span>}
