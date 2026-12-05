@@ -27,7 +27,7 @@ export default function CourseList({ onSelect, knowledge, targetGrade }: CourseL
           <CourseFlagLegend />
         </InfoToggle>
       </div>
-      <p className="mb-6 text-sm text-ink-dim">Valitse kurssi, jota haluat harjoitella. Punainen merkki: keskity tähän. Vihreä: osaat jo.</p>
+      <p className="mb-6 text-sm text-ink-dim">Valitse kurssi, jota haluat harjoitella.</p>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {COURSES.map((course, index) => {
           const pct = getCourseProgressPct(course.code, points)

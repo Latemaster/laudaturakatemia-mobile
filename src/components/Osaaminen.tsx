@@ -15,7 +15,6 @@ import {
   CERTAINTY_VARMA,
   CERTAINTY_FULL_POINTS,
   type Knowledge,
-  type PredictionEvidence,
 } from '../data/knowledge'
 import { getCheckpointProgress, pointsLabel, usePointsEarned, usePointsTotal } from '../data/points'
 import ActivityRings, { RING_COLORS, useRingsState } from './ActivityRings'
@@ -104,11 +103,6 @@ function CertaintyBar({ certainty, known }: { certainty: number; known: boolean 
       </div>
     </div>
   )
-}
-
-// What the certainty rests on, under its bar.
-function evidenceLine({ grades, points }: PredictionEvidence): string {
-  return `Pohjana ${grades}/10 kurssiarvosanaa ja ${Math.round(points)} yritettyä tehtäväpistettä.`
 }
 
 // One ring's box under the rings, with a dot in the ring's colour: where
@@ -358,7 +352,6 @@ export default function Osaaminen({
                 )}
                 <div className="mt-4">
                   <CertaintyBar certainty={overall.certainty} known={overall.known} />
-                  {overall.known && <p className="mt-1 text-[11px] text-ink-dim">{evidenceLine(overall.evidence)}</p>}
                 </div>
               </>
             )}
