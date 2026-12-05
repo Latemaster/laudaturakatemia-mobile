@@ -11,19 +11,6 @@ export const COURSE_GRADES: CourseGrade[] = [4, 5, 6, 7, 8, 9, 10]
 // simply absent.
 export type CourseGrades = Partial<Record<TopicCode, CourseGrade>>
 
-// Which yo-exam grade a course grade roughly corresponds to. The scale is
-// deliberately one-to-one so the student can read it at a glance: a 10
-// across the board hints at L, an 8 at M, and so on.
-export const COURSE_GRADE_LETTER: Record<CourseGrade, string> = {
-  10: 'L',
-  9: 'E',
-  8: 'M',
-  7: 'C',
-  6: 'B',
-  5: 'A',
-  4: 'I',
-}
-
 // "8,5" / "9,0": always one decimal so the figure reads the same whatever
 // the grades happen to average to.
 export function formatAverage(average: number): string {
@@ -42,22 +29,73 @@ export interface EarlyIndication {
   grade: FinnishGrade
 }
 
-function bandPct(letter: string): number {
-  return GRADE_BANDS.find((band) => band.grade.letter === letter)?.min ?? 0
+// ---------------------------------------------------------------------------
+// Course grade -> exam percentage, for the predicted grade
+// ---------------------------------------------------------------------------
+//
+// A course grade is not a share of the exam: an 8 is not 80 %. Instead the
+// grade is placed on the curve of pitkä matematiikka students' course grades,
+// and that rank is read against the yo grades, which the board hands out in
+// fixed shares (YO_GRADE_SHARES). The rank is taken a little lower than the
+// grade says (CAUTION), so answering tasks tends to raise the prediction
+// rather than drop it: a 9.3 average predicts E, only about 10 predicts L.
+
+// Assumed spread of course grades among pitkä matematiikka students.
+export const COURSE_GRADE_MEAN = 7.5
+export const COURSE_GRADE_SD = 1.2
+// How many standard deviations lower than its grade a student is placed.
+export const CAUTION = 0.4
+
+// Share of candidates per yo grade, best first (L E M C B A I).
+export const YO_GRADE_SHARES: Record<string, number> = {
+  L: 0.05,
+  E: 0.15,
+  M: 0.2,
+  C: 0.24,
+  B: 0.2,
+  A: 0.11,
+  I: 0.05,
 }
 
-// Maps a (possibly fractional) course-grade average to an exam-points
-// percentage by interpolating linearly between the cutoffs of the yo
-// grades the neighbouring whole grades correspond to. An average of 8.0
-// lands exactly on M's cutoff, 8.5 halfway between M's and E's.
-export function courseAverageToPct(average: number): number {
-  const clamped = Math.min(10, Math.max(4, average))
-  const lower = Math.floor(clamped) as CourseGrade
-  const upper = Math.min(10, lower + 1) as CourseGrade
-  const lowerPct = bandPct(COURSE_GRADE_LETTER[lower])
-  const upperPct = bandPct(COURSE_GRADE_LETTER[upper])
-  return Math.round(lowerPct + (upperPct - lowerPct) * (clamped - lower))
+// Standard normal cumulative distribution (Abramowitz-Stegun 7.1.26).
+function normalCdf(z: number): number {
+  const x = Math.abs(z) / Math.SQRT2
+  const t = 1 / (1 + 0.3275911 * x)
+  const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)
+  return z >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf)
 }
+
+// 0..1 on the exam-points scale of GRADE_BANDS: find the yo grade whose
+// share the student's rank falls in, and interpolate inside that grade's
+// point band (L's runs up to the full 100 %).
+export function courseGradeToExamShare(grade: number): number {
+  const z = (Math.min(10, Math.max(4, grade)) - COURSE_GRADE_MEAN) / COURSE_GRADE_SD - CAUTION
+  const above = 1 - normalCdf(z) // share of students placed above
+  let top = 0
+  let upperPct = 100
+  for (const band of GRADE_BANDS) {
+    const share = YO_GRADE_SHARES[band.grade.letter] ?? 0
+    const bottom = top + share
+    if (above <= bottom || band.min === 0) {
+      const within = share > 0 ? Math.min(1, Math.max(0, (bottom - above) / share)) : 0
+      return (band.min + within * (upperPct - band.min)) / 100
+    }
+    top = bottom
+    upperPct = band.min
+  }
+  return 0
+}
+
+// The same as a whole percentage, for a course-grade average.
+export function courseAverageToPct(average: number): number {
+  return Math.round(courseGradeToExamShare(average) * 100)
+}
+
+// Which yo grade a single course grade alone would predict (Esitiedot's
+// "≈ E"), on the same cautious mapping.
+export const COURSE_GRADE_LETTER = Object.fromEntries(
+  COURSE_GRADES.map((grade) => [grade, predictGrade(courseAverageToPct(grade)).letter]),
+) as Record<CourseGrade, string>
 
 export function getEarlyIndication(grades: CourseGrades): EarlyIndication {
   const values = COURSES.map((course) => grades[course.code]).filter(

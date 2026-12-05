@@ -120,7 +120,8 @@ try {
     const { knowledge, overall, ring, tasks, flags } = report('Vahva MAA2–5, tyhjä MAA6–7', state, {})
     check(['MAA2', 'MAA3', 'MAA4', 'MAA5'].every((c) => flags[c] === 'strong'), 'MAA2–5 Vahva')
     check(!knowledge.courses.MAA6.known && flags.MAA6 === null && flags.MAA7 === null, 'MAA6–7 ei tietoa, no flag')
-    check(predictGrade(overall.pct).letter === 'C', 'four of ten courses predict C, not L')
+    check(predictGrade(overall.pct).letter === 'B', 'four of ten courses, quick exercises only, predict B, not L')
+    check(overall.certainty < K.CERTAINTY_KOHTALAINEN, 'quick exercises alone stay Epävarma')
     check(ring.progress < 1, 'four courses do not close the ring')
     const first = counts(tasks.slice(0, 10))
     check(['MAA6', 'MAA7'].every((c) => first[c] === 3), 'MAA6 and MAA7 lead the feed, three of ten each')
@@ -134,7 +135,7 @@ try {
     check(knowledge.courses.MAA2.pct === 90 && knowledge.courses.MAA5.pct === 50 && knowledge.courses.MAA7.pct === 10, 'grades 10, 7, 4 are 90, 50, 10 %')
     check(flags.MAA2 === 'strong' && flags.MAA7 === 'focus', 'grade 10 is Vahva, grade 4 in a plan course is Keskity')
     check(flags.MAA12 === null, 'grade 5 in MAA12, only "jos aikaa" for M, is no Keskity')
-    check(overall.certainty === 0 && ring.counted === 0, 'certainty 0, ring empty: grades give neither')
+    check(overall.certainty === K.GRADES_CERTAINTY && ring.counted === 0, 'grades alone: certainty 10 %, ring empty')
     const first = counts(tasks.slice(0, 10))
     check((first.MAA7 ?? 0) >= 2 && (first.MAA6 ?? 0) >= 2, 'the weakest central courses lead the feed')
     check((first.MAA2 ?? 0) + (first.MAA3 ?? 0) === 2, 'two of ten are review of the strong courses')
@@ -169,6 +170,25 @@ try {
     check(flag(9, 'MAA2', 'L') === null, 'L: grade 9 has no flag')
     check(flag(5, 'MAA4', 'B', 100) === null, 'B: grade 5 in MAA4 with the course done is no longer Keskity')
     check(flag(8, 'MAA2', 'M', 100) === 'strong', 'M: grade 8 and the course done is Vahva')
+  }
+
+  console.log('\nEnnuste')
+  {
+    const CG = await load('courseGrades')
+    const letter = (avg) => predictGrade(CG.courseAverageToPct(avg)).letter
+    check(letter(8) === 'C' && letter(8.5) === 'M', 'average 8 predicts C, 8.5 M')
+    check(letter(9.3) === 'E' && letter(10) === 'L', 'average 9.3 predicts E; L needs about 10')
+    check(letter(7) === 'B' && letter(6) === 'A', 'average 7 predicts B, 6 A')
+    const all = (g) => Object.fromEntries(COURSES.map(({ code }) => [code, g]))
+    const before = K.computeKnowledge(K.EMPTY_KNOWLEDGE, all(8)).overall
+    let state = K.EMPTY_KNOWLEDGE
+    for (const { code } of COURSES) state = answer(state, code, 6, 4)
+    const after = K.computeKnowledge(state, all(8)).overall
+    check(after.pct >= before.pct, `grades 8, then 4/6 quick right per course: prediction does not drop (${before.pct} → ${after.pct} %)`)
+    check(after.certainty < K.CERTAINTY_KOHTALAINEN, `60 quick exercises are still Epävarma (${Math.round(after.certainty * 100)} %)`)
+    check(K.getPredictionCertainty({ quick: {}, taskPoints: 54, grades: 10 }) >= K.CERTAINTY_KOHTALAINEN, 'grades + 54 open-task points: Kohtalainen')
+    check(K.getPredictionCertainty({ quick: {}, taskPoints: 84, grades: 10 }) >= K.CERTAINTY_VARMA, 'grades + 84 open-task points: Varma')
+    check(K.getPredictionCertainty({ quick: { MAA2: 40 }, taskPoints: 0, grades: 0 }) === K.QUICK_CAP_PER_COURSE / K.CERTAINTY_FULL_POINTS, 'quick exercises are capped per course')
   }
 
   console.log('\nKaava')

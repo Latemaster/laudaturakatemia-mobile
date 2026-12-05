@@ -10,7 +10,14 @@ import {
 import type { CourseGrade, CourseGrades } from '../data/courseGrades'
 import { getCoursePoints, getTargetProgress } from '../data/coursePoints'
 import type { FoundGap } from '../data/foundGap'
-import type { Knowledge } from '../data/knowledge'
+import {
+  CERTAINTY_FULL_POINTS,
+  CERTAINTY_KOHTALAINEN,
+  CERTAINTY_VARMA,
+  QUICK_CAP_PER_COURSE,
+  QUICK_CAP_TOTAL,
+  type Knowledge,
+} from '../data/knowledge'
 import { getCheckpointProgress, pointsLabel, usePointsEarned, usePointsTotal } from '../data/points'
 import ActivityRings, { RING_COLORS, useRingsState } from './ActivityRings'
 import CourseGradesSection from './CourseGradesSection'
@@ -38,20 +45,23 @@ const TIER_BADGE: Record<FinnishGrade['tier'], string> = {
   low: 'bg-bad/15 text-bad ring-bad/30',
 }
 
-// How sure the prediction is, in words; a third of the scale each. The
-// colour deepens with intensity: the less sure, the deeper the red, and the
-// further on, the deeper the amber and the green.
+// How sure the prediction is, in words: Epävarma under half, Kohtalainen
+// to three quarters, then Varma. The colour deepens with intensity: the
+// less sure, the deeper the red, and the further on, the deeper the amber
+// and the green.
 const CERTAINTY_LEVELS = [
-  { label: 'Epävarma', from: '#a82a39', to: '#d9636f' },
-  { label: 'Kohtalainen', from: '#cf8f35', to: '#9c5f0f' },
-  { label: 'Varma', from: '#4aa87c', to: '#17694a' },
+  { label: 'Epävarma', start: 0, from: '#a82a39', to: '#d9636f' },
+  { label: 'Kohtalainen', start: CERTAINTY_KOHTALAINEN, from: '#cf8f35', to: '#9c5f0f' },
+  { label: 'Varma', start: CERTAINTY_VARMA, from: '#4aa87c', to: '#17694a' },
 ]
 
 function certaintyLevel(certainty: number): { label: string; color: string } {
-  const at = Math.min(1, Math.max(0, certainty)) * CERTAINTY_LEVELS.length
-  const index = Math.min(CERTAINTY_LEVELS.length - 1, Math.floor(at))
-  const { label, from, to } = CERTAINTY_LEVELS[index]
-  return { label, color: `color-mix(in srgb, ${to} ${Math.round((at - index) * 100)}%, ${from})` }
+  const at = Math.min(1, Math.max(0, certainty))
+  const index = at >= CERTAINTY_VARMA ? 2 : at >= CERTAINTY_KOHTALAINEN ? 1 : 0
+  const { label, start, from, to } = CERTAINTY_LEVELS[index]
+  const end = CERTAINTY_LEVELS[index + 1]?.start ?? 1
+  const within = Math.round(((at - start) / (end - start)) * 100)
+  return { label, color: `color-mix(in srgb, ${to} ${within}%, ${from})` }
 }
 
 // The knowledge levels' colours, merging from one to the next.
@@ -174,23 +184,29 @@ export default function Osaaminen({
   const forecastInfo = (
     <>
       <p className="mb-2">
-        Ennuste on kurssien osaamisprosenttien keskiarvo, ja kaikki kurssit painavat yhtä paljon. Keskiarvoa verrataan
-        yo-kokeen tyypillisiin pisterajoihin ({EXAM_MAX_POINTS} pisteen koe).
+        Ennuste on kurssien ennusteiden keskiarvo, ja kaikki kurssit painavat yhtä paljon. Keskiarvoa verrataan
+        yo-kokeen tyypillisiin pisterajoihin ({EXAM_MAX_POINTS} pisteen koe). Ennustamme mieluummin alakanttiin, jotta
+        tehtävien tekeminen nostaa ennustetta eikä laske sitä.
       </p>
       <ul className="mb-2 flex list-disc flex-col gap-1 pl-4">
         <li>
-          <span className="font-semibold text-ink">Kurssin osaaminen</span> on saamasi pisteet jaettuna yrittämiesi
-          tehtävien pisteillä. Vain ensimmäinen vastaus kuhunkin tehtävään lasketaan.
+          <span className="font-semibold text-ink">Vastauksesi</span>: saamasi pisteet jaettuna yrittämiesi tehtävien
+          pisteillä. Vain ensimmäinen vastaus kuhunkin tehtävään lasketaan. Oikea pikatehtävä on helpompi kuin
+          koetehtävä, joten se lasketaan ennusteeseen 60 %:n arvoisena.
         </li>
         <li>
-          <span className="font-semibold text-ink">Kurssiarvosana</span> antaa lähtötason: 4 on 10 %, 7 on 50 % ja 10
-          on 90 %. Se painaa kahden pikatehtävän verran, joten omat vastauksesi ohittavat sen nopeasti. Arvosanat täytät
-          esitiedoista.
+          <span className="font-semibold text-ink">Kurssiarvosana</span> antaa lähtötason. Arvosanaa verrataan
+          pitkän matematiikan opiskelijoiden arvosanoihin ja yo-arvosanojen osuuksiin (L 5 %, E 15 %, M 20 % …):
+          keskiarvo 8 vastaa noin C:tä, 9 E:tä ja vasta noin 10 L:ää. Arvosana painaa kahden pikatehtävän verran.
+          Arvosanat täytät esitiedoista.
         </li>
         <li>Kurssi, josta ei ole arvosanaa eikä vastauksia, lasketaan nollaksi.</li>
       </ul>
       <p className="mb-2">
-        Varmuus kasvaa, kun ennuste perustuu yhä enemmän vastauksiisi eikä pelkkiin arvosanoihin.
+        Varmuus kasvaa vastauksistasi. Pelkät kurssiarvosanat antavat enintään 10 %. Täysi varmuus vaatii{' '}
+        {CERTAINTY_FULL_POINTS} pistettä vastauksia: avoin tehtävä antaa pisteensä, pikatehtävä yhden pisteen,
+        mutta niitä lasketaan enintään {QUICK_CAP_PER_COURSE} kurssia kohden ja {QUICK_CAP_TOTAL} kaikkiaan. Alle
+        puolivälin arvio on epävarma, 50–75 % kohtalainen ja siitä ylöspäin varma.
       </p>
       <p>
         Kurssien Keskity- ja Vahva-merkit vertaavat osaamistasi ja edistymistäsi siihen, mitä tavoitteesi vaatii

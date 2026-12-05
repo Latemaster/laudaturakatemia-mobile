@@ -36,7 +36,7 @@ A course's box carries at most one flag: **Keskity** (red edge and badge) or **V
 
 So the same grades flag differently by goal: a 5 in MAA4 is Keskity for B, a 6 is not; for M a 7 in MAA2 is Keskity, an 8 plain, a 9 Vahva. Collecting a course's points pushes it out of Keskity and towards Vahva.
 
-**Certainty** = attempted / (2 + attempted): the share of the estimate that rests on answers. It is the certainty bar and the feed's uncertainty boost.
+**Course certainty** = attempted / (2 + attempted): the share of a course's estimate that rests on answers. It is the feed's uncertainty boost.
 
 ## Course progress bar
 
@@ -54,9 +54,16 @@ While all rubrics are drafts, the published app offers 150 points, so M, E and L
 
 ## Predicted grade
 
-Mean of the ten courses' percentages, equally weighted, through `predictGrade`. A course with nothing known counts as 0, so four strong courses predict C, not L. With nothing known at all the prediction is "–".
+Mean of the ten courses' predictions, equally weighted, through `predictGrade`. A course with nothing known counts as 0, so four strong courses predict B, not L. With nothing known at all the prediction is "–". The prediction leans low on purpose, so doing tasks tends to raise it rather than drop it.
 
-The certainty bar is the mean of the courses' certainties, from epävarma to varma. In words it is Epävarma, Kohtalainen or Varma arvio, a third of the bar each. The card also opens the esitiedot.
+Per course it is the knowledge formula with two changes (`knowledge.ts`, `courseGrades.ts`):
+
+- **The prior is the course grade on the exam scale, not 4 = 10 % ... 10 = 90 %.** The grade is placed on an assumed curve of pitkä matematiikka course grades (mean 7.5, sd 1.2), lowered by 0.4 sd for caution. That rank is read against the yo grade shares the board uses (L 5, E 15, M 20, C 24, B 20, A 11, I 5 %) and interpolated inside that grade's point band. Result: 6 → A (13 %), 7 → B (22 %), 8 → C (35 %), 8.5 → M (45 %), 9 → E (58 %), 9.3 → E (65 %), 10 → L (76 %). Esitiedot's "≈ E" per grade uses the same mapping.
+- **A right quick exercise counts 60 %** (`QUICK_EXAM_VALUE`): they are easier than exam tasks. Open tasks count their points in full.
+
+Course knowledge for the flags and the feed is unchanged.
+
+**Certainty** comes from evidence points out of 120 (`getPredictionCertainty`): each scored open task gives its points; a quick exercise gives 1, at most 6 per course and 30 in all; course grades give at most 10 % (all ten filled). In words: Epävarma under 50 %, Kohtalainen 50–75 %, Varma from 75 %. So grades alone, or quick exercises alone, are always Epävarma; Kohtalainen needs open tasks too. The card also opens the esitiedot.
 
 **Found gap.** When an answer lowers the shown percentage and its course is below 65 %, Osaaminen says "Löytyi aukko: MAA6 Derivaatta" and the course leads the feed. It ends when the course is back at its earlier percentage. Stored in `laudatur.foundGap`.
 
@@ -75,8 +82,8 @@ The certainty bar is the mean of the courses' certainties, from epävarma to var
 
 | Student | Flags | Prediction | Certainty | Ring | First ten tasks |
 | --- | --- | --- | --- | --- | --- |
-| 11/12 right in each of MAA2-5, rest empty | MAA2-5 Vahva, rest none | C (37 %) | 34 % | 44 / 150 p | MAA 6 7 2 9 6 7 9 6 3 7 |
-| Grades only (10 9 8 7 5 4 6 7 8 5) | MAA2-3 Vahva; MAA5-7, MAA9 Keskity | M (49 %) | 0 % | 0 / 150 p | MAA 7 6 3 5 7 6 5 7 2 6 |
+| 11/12 right in each of MAA2-5, rest empty | MAA2-5 Vahva, rest none | B (22 %) | 20 % | 44 / 150 p | MAA 6 7 2 9 6 7 9 6 3 7 |
+| Grades only (10 9 8 7 5 4 6 7 8 5) | MAA2-3 Vahva; MAA5-7, MAA9 Keskity | B (27 %) | 10 % | 0 / 150 p | MAA 7 6 3 5 7 6 5 7 2 6 |
 | New student | none | – | 0 % | 0 / 150 p | MAA 2 3 6 2 3 6 2 3 6 7 |
 
 MAA8 is not in the app, so "MAA6-8" is MAA6 and MAA7.

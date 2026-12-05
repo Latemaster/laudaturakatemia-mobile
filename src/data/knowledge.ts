@@ -1,6 +1,6 @@
 import { cards, getConceptCards, getExerciseCards, groupExercisesByConcept } from './cards'
 import { COURSES } from './courses'
-import { COURSE_GRADES, type CourseGrade, type CourseGrades } from './courseGrades'
+import { COURSE_GRADES, courseGradeToExamShare, type CourseGrade, type CourseGrades } from './courseGrades'
 import { exerciseMaxPoints, loadEvaluation, markedCount, scoredPoints } from './evaluation'
 import { RUBRIC_EXERCISES } from './rubrics'
 import { THEMES, THEME_MAP, getConceptTheme, getCourseThemes, type Theme, type ThemeId } from './themes'
@@ -178,11 +178,11 @@ export interface CourseKnowledge extends Score {
 }
 
 export interface OverallEstimate {
-  // Mean of the courses' percentages, on the same 0-100 scale as the
-  // exam-points prediction so predictGrade can take it directly. A course
-  // with nothing known counts as 0.
+  // The predicted exam percentage: the mean of the courses' predictions,
+  // on the 0-100 exam-points scale predictGrade takes. A course with
+  // nothing known counts as 0.
   pct: number
-  // 0..1: mean of the courses' certainties.
+  // 0..1: how sure the prediction is (getPredictionCertainty).
   certainty: number
   // False when nothing at all is known: no course grades, no answers.
   known: boolean
@@ -216,6 +216,60 @@ function scoreOf({ earned, attempted }: Evidence, grade: CourseGrade | undefined
   }
 }
 
+// ---------------------------------------------------------------------------
+// Predicted grade
+// ---------------------------------------------------------------------------
+//
+// Per course the prediction is the knowledge formula with a cautious prior:
+// the course grade on the exam-points scale (courseGradeToExamShare), where
+// an 8 is about 35 %, not 63 %. So answering tasks tends to lift the
+// prediction rather than drop it.
+//
+// How sure it is comes from evidence points, out of CERTAINTY_FULL_POINTS:
+//   - every scored open task counts its points,
+//   - a quick exercise counts one, at most QUICK_CAP_PER_COURSE per course
+//     and QUICK_CAP_TOTAL in all, so quick exercises alone stay "epävarma",
+//   - course grades give at most GRADES_CERTAINTY, all ten filled in.
+//
+// A quick exercise is easier than the exam, so for the prediction a right
+// answer is worth QUICK_EXAM_VALUE of an exam task's points: quick
+// exercises alone can lift a course to about E, open tasks beyond.
+export const QUICK_EXAM_VALUE = 0.6
+export const CERTAINTY_FULL_POINTS = 120
+export const QUICK_CAP_PER_COURSE = 6
+export const QUICK_CAP_TOTAL = 30
+export const GRADES_CERTAINTY = 0.1
+
+// Words for the certainty: under half Epävarma, then Kohtalainen, from 75 %
+// Varma.
+export const CERTAINTY_KOHTALAINEN = 0.5
+export const CERTAINTY_VARMA = 0.75
+
+export interface PredictionEvidence {
+  // Quick exercises answered, per course.
+  quick: Partial<Record<TopicCode, number>>
+  // Points on offer in the open tasks scored.
+  taskPoints: number
+  // Courses with a grade filled in.
+  grades: number
+}
+
+export function getPredictionCertainty({ quick, taskPoints, grades }: PredictionEvidence): number {
+  const quickCounted = Math.min(
+    QUICK_CAP_TOTAL,
+    Object.values(quick).reduce((sum, count) => sum + Math.min(QUICK_CAP_PER_COURSE, count ?? 0), 0),
+  )
+  const fromGrades = (GRADES_CERTAINTY * grades) / COURSES.length
+  return Math.min(1, fromGrades + (quickCounted + taskPoints) / CERTAINTY_FULL_POINTS)
+}
+
+function predictedShare({ earned, attempted }: Evidence, grade: CourseGrade | undefined): number {
+  const priorWeight = grade === undefined ? 0 : PRIOR_WEIGHT
+  const prior = grade === undefined ? 0 : courseGradeToExamShare(grade)
+  const total = priorWeight + attempted
+  return total > 0 ? (priorWeight * prior + earned) / total : 0
+}
+
 function addEvidence<K>(map: Map<K, Evidence>, key: K, earned: number, attempted: number) {
   const prev = map.get(key) ?? NO_EVIDENCE
   map.set(key, { earned: prev.earned + earned, attempted: prev.attempted + attempted })
@@ -224,10 +278,17 @@ function addEvidence<K>(map: Map<K, Evidence>, key: K, earned: number, attempted
 export function computeKnowledge(state: KnowledgeState, courseGrades: CourseGrades): Knowledge {
   const byCourse = new Map<TopicCode, Evidence>()
   const byTheme = new Map<ThemeId, Evidence>()
+  const evidence: PredictionEvidence = { quick: {}, taskPoints: 0, grades: 0 }
+  const forPrediction = new Map<TopicCode, Evidence>()
   for (const [cardId, attempt] of Object.entries(state.attempts)) {
     const tagging = TAGGED_CARDS.get(cardId)
     if (!tagging) continue
     const max = attempt.max ?? 1
+    const code = tagging.card.topic.code
+    const isTask = tagging.card.type === 'task'
+    if (isTask) evidence.taskPoints += max
+    else evidence.quick[code] = (evidence.quick[code] ?? 0) + 1
+    addEvidence(forPrediction, code, attempt.result * max * (isTask ? 1 : QUICK_EXAM_VALUE), max)
     addEvidence(byCourse, tagging.card.topic.code, attempt.result * max, max)
     for (const themeId of tagging.themes) addEvidence(byTheme, themeId, attempt.result * max, max)
   }
@@ -247,16 +308,18 @@ export function computeKnowledge(state: KnowledgeState, courseGrades: CourseGrad
     }
   }
 
-  const all = COURSES.map(({ code }) => courses[code])
-  const mean = (value: (course: CourseKnowledge) => number) =>
-    all.reduce((sum, course) => sum + value(course), 0) / all.length
+  evidence.grades = COURSES.filter(({ code }) => courseGrades[code] !== undefined).length
+  const predicted =
+    COURSES.reduce((sum, { code }) => sum + predictedShare(forPrediction.get(code) ?? NO_EVIDENCE, courseGrades[code]), 0) /
+    COURSES.length
+  const known = COURSES.some(({ code }) => courses[code].known)
   return {
     themes,
     courses,
     overall: {
-      pct: Math.round(mean((course) => course.score) * 100),
-      certainty: mean((course) => course.certainty),
-      known: all.some((course) => course.known),
+      pct: Math.round(predicted * 100),
+      certainty: known ? getPredictionCertainty(evidence) : 0,
+      known,
     },
   }
 }
