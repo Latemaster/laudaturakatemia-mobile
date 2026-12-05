@@ -14,6 +14,7 @@ import {
   CERTAINTY_KOHTALAINEN,
   CERTAINTY_VARMA,
   CERTAINTY_FULL_POINTS,
+  getPredictionCertainty,
   type Knowledge,
 } from '../data/knowledge'
 import { getCheckpointProgress, pointsLabel, usePointsEarned, usePointsTotal } from '../data/points'
@@ -160,11 +161,14 @@ export default function Osaaminen({
 
   const { overall } = knowledge
   const grade = predictGrade(overall.pct)
-  const certainty = certaintyLevel(overall.certainty)
+  const pointsTotal = usePointsTotal()
+  // The same points as Edistyminen ajan mittaan.
+  const certaintyValue = overall.known ? getPredictionCertainty({ points: pointsTotal, grades: overall.grades }) : 0
+  const certainty = certaintyLevel(certaintyValue)
   const target = getFinnishGrade(targetGrade)
   const targetPoints = getTargetPoints(targetGrade)
   const ring = getTargetProgress(targetGrade, getCoursePoints(usePointsEarned()))
-  const checkpoint = getCheckpointProgress(usePointsTotal())
+  const checkpoint = getCheckpointProgress(pointsTotal)
   const rings = useRingsState()
 
   // On laptops an open explanation takes its card's place (scrolling
@@ -210,8 +214,8 @@ export default function Osaaminen({
         <li>Kurssi, josta ei ole arvosanaa eikä vastauksia, lasketaan nollaksi.</li>
       </ul>
       <p className="mb-2">
-        Varmuus kasvaa sitä mukaa, kun yrität tehtäviä: pikatehtävä on yksi piste, avoin tehtävä sen pisteet. Pelkät
-        kurssiarvosanat antavat enintään 20 %, ja loppu täyttyy, kun yritettyjä pisteitä on {CERTAINTY_FULL_POINTS}.
+        Varmuus kasvaa pisteistäsi, samoista kuin Edistyminen ajan mittaan -kaaviossa. Pelkät kurssiarvosanat antavat
+        enintään 20 %, ja loppu täyttyy, kun pisteitä on {CERTAINTY_FULL_POINTS}.
         Arvio on epävarma alle 50 %:n, kohtalainen 50–75 % (noin 150 pistettä) ja varma siitä ylöspäin (noin 275
         pistettä).
       </p>
@@ -350,7 +354,7 @@ export default function Osaaminen({
                   </p>
                 )}
                 <div className="mt-4">
-                  <CertaintyBar certainty={overall.certainty} known={overall.known} />
+                  <CertaintyBar certainty={certaintyValue} known={overall.known} />
                 </div>
               </>
             )}

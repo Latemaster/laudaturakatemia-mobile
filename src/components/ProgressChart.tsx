@@ -78,13 +78,6 @@ export default function ProgressChart({ targetGrade, fill = false }: ProgressCha
     })
     .join(' ')
 
-  const diff = total - expectedNow
-  const status =
-    total === 0
-      ? 'Vastaa tehtäviin, niin pisteesi alkavat näkyä tässä.'
-      : diff >= 0
-        ? `Olet tahdissa: ${diff} p edellä tavoitetahtia.`
-        : `${-diff} p jäljessä tavoitetahdista.`
 
   const legend = (
     <ul className="flex flex-col gap-1.5">
@@ -100,7 +93,13 @@ export default function ProgressChart({ targetGrade, fill = false }: ProgressCha
         <span aria-hidden className="inline-block h-2 w-5 border-l border-t" style={{ borderColor: PACE }} />
         Portaat = tavoitetahti, {goal} p viikossa: missä pitäisi olla kunkin viikon lopussa
       </li>
-      <li>Pisteitä saa oikeista pikatehtävistä (1 p) ja avointen tehtävien pisteytyksestä.</li>
+      <li>
+        Pisteitä saa oikeista pikatehtävistä (1 p) ja avointen tehtävien pisteytyksestä. Samat pisteet kasvattavat
+        ennusteen varmuutta.
+      </li>
+      <li>
+        Nyt <span className="font-semibold text-ink">{total} p</span>, tavoitetahti {expectedNow} p tähän mennessä.
+      </li>
     </ul>
   )
 
@@ -120,10 +119,6 @@ export default function ProgressChart({ targetGrade, fill = false }: ProgressCha
         <InfoPanel className="mt-2 min-h-0 flex-1 overflow-y-auto">{legend}</InfoPanel>
       ) : (
         <>
-          <p className="mb-2 text-xs text-ink-dim">
-            <span className="font-semibold text-ink">{total} p</span> · tavoitetahti {expectedNow} p tähän mennessä.{' '}
-            <span className={total > 0 && diff >= 0 ? 'font-semibold text-good' : ''}>{status}</span>
-          </p>
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={fill ? 'min-h-0 w-full flex-1' : 'w-full'}>
             <defs>
               <linearGradient id="progress-area" x1="0" y1="0" x2="0" y2="1">
