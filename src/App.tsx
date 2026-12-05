@@ -102,6 +102,8 @@ function App() {
   }
 
   function handleScored(cardId: string, scored: number, max: number) {
+    // Logged out, nothing is recorded.
+    if (!tracking) return
     const next = recordAttempt(knowledgeState, cardId, scored, max)
     if (next === knowledgeState) return
     setKnowledgeState(next)

@@ -11,8 +11,7 @@ import { CheckIcon, ListCheckIcon, PencilIcon, XIcon } from './icons'
 import { useLayout } from '../layout/LayoutContext'
 import PointsBadge, { CardGlow, QUICK_POINTS_HINT, useQuickPoints } from './course/PointsBadge'
 import { WrongShake } from './Celebrations'
-import QuickReveal from './QuickReveal'
-import { useTracking } from '../auth/AuthContext'
+import { useAuth, useTracking } from '../auth/AuthContext'
 
 interface ExerciseCardViewProps {
   card: ExerciseCard
@@ -285,38 +284,6 @@ function NumericExercise({ card, onAnswer }: { card: Extract<ExerciseCard, { kin
 export function ExerciseBody({ card, onAnswer, split = false }: ExerciseCardViewProps & { split?: boolean }) {
   const Visual = card.visual ? VISUALS[card.visual] : null
   const isSliderAnswer = card.kind === 'numeric' && card.answerVia === 'slider'
-  // Logged out there is nothing to answer: the visual to play with and
-  // "Näytä vastaus".
-  const tracking = useTracking()
-
-  if (!tracking) {
-    if (split) {
-      const question = <h3 className="mb-6 text-2xl font-semibold leading-snug text-ink">{card.question}</h3>
-      return Visual ? (
-        <SplitColumns
-          left={
-            <>
-              {question}
-              <QuickReveal card={card} />
-            </>
-          }
-          right={<Visual />}
-        />
-      ) : (
-        <SplitColumns left={question} right={<QuickReveal card={card} />} />
-      )
-    }
-    return (
-      <>
-        {Visual && (
-          <div className="mb-4">
-            <Visual />
-          </div>
-        )}
-        <QuickReveal card={card} />
-      </>
-    )
-  }
 
   if (split) {
     const question = <h3 className="mb-6 text-2xl font-semibold leading-snug text-ink">{card.question}</h3>
@@ -369,6 +336,19 @@ export function ExerciseBody({ card, onAnswer, split = false }: ExerciseCardView
   )
 }
 
+// Under a quick exercise answered full-screen while logged out.
+function LoginNote() {
+  const { login } = useAuth()
+  return (
+    <p className="mt-6 flex flex-wrap items-center justify-center gap-x-1.5 text-center text-sm text-ink-dim">
+      Kirjaudu sisään, niin edistymisesi tallentuu.
+      <button type="button" onClick={login} className="font-semibold text-accent">
+        Kirjaudu
+      </button>
+    </p>
+  )
+}
+
 export default function ExerciseCardView({ card, onAnswer }: ExerciseCardViewProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const { isDesktop } = useLayout()
@@ -391,11 +371,14 @@ export default function ExerciseCardView({ card, onAnswer }: ExerciseCardViewPro
     return (
       <CardShell
         topic={card.topic}
+        // Logged out the card stays plain: no points, no celebration.
         glow={
-          <>
-            <CardGlow trigger={celebrate} />
-            <WrongShake trigger={wrong} />
-          </>
+          tracking && (
+            <>
+              <CardGlow trigger={celebrate} />
+              <WrongShake trigger={wrong} />
+            </>
+          )
         }
         header={
           <div className="flex items-center justify-between gap-3">
@@ -408,14 +391,16 @@ export default function ExerciseCardView({ card, onAnswer }: ExerciseCardViewPro
           className="px-5 pb-5 pt-4"
           isExpanded={isExpanded}
           onExpandedChange={setIsExpanded}
-          overflowAction={{ label: tracking ? 'Vastaa koko näytöllä' : 'Näytä koko tehtävä' }}
+          overflowAction={{ label: 'Vastaa koko näytöllä' }}
         >
           <h2 className={`mb-4 font-semibold leading-snug text-ink ${isExpanded ? 'mr-12 text-2xl' : 'text-xl'}`}>
             {card.question}
           </h2>
           <ExerciseBody card={card} onAnswer={answer} />
+          {isExpanded && !tracking && <LoginNote />}
         </ExpandableBox>
         {isExpanded &&
+          tracking &&
           createPortal(
             <>
               <CardGlow trigger={heldCelebrate} className="" fullScreen />

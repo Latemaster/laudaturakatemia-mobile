@@ -541,8 +541,8 @@ function QuickExerciseWorkspace({
       badge={badge}
       points={tracking ? points : undefined}
       pointsHint={QUICK_POINTS_HINT}
-      celebrate={celebrate}
-      wrong={wrong}
+      celebrate={tracking ? celebrate : undefined}
+      wrong={tracking ? wrong : undefined}
       answered={tracking && points.done}
     >
       <ExerciseBody card={card} onAnswer={answer} split />

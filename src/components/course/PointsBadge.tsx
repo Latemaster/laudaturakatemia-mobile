@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { exerciseMaxPoints, markedCount, scoredPoints, type EvaluationAttempt } from '../../data/evaluation'
 import type { RubricExercise } from '../../data/rubrics'
 import { awardPoints } from '../../data/points'
+import { useTracking } from '../../auth/AuthContext'
 import { ConfettiBurst, GreenGlow } from '../Celebrations'
 
 // The exercise's points tile and its colours, shared by the laptop exercise
@@ -281,6 +282,7 @@ export function useQuickPoints(id: string, onAnswer?: (correct: boolean) => void
   const [wrong, setWrong] = useState(0)
   const [heldWrong, setHeldWrong] = useState(0)
   const [pending, setPending] = useState(false)
+  const tracking = useTracking()
   const answer = useCallback(
     (isCorrect: boolean) => {
       setCorrect(isCorrect)
@@ -294,10 +296,11 @@ export function useQuickPoints(id: string, onAnswer?: (correct: boolean) => void
       } else {
         setWrong((c) => c + 1)
       }
-      if (isCorrect) awardPoints(id, 1)
+      // Logged out, answers count for nothing.
+      if (isCorrect && tracking) awardPoints(id, 1)
       onAnswer?.(isCorrect)
     },
-    [id, onAnswer, hold],
+    [id, onAnswer, hold, tracking],
   )
   // Back on the card: play what was held (adjusting state during render,
   // so the card never paints a frame without it).
