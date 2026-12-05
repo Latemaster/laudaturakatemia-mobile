@@ -230,18 +230,17 @@ function scoreOf({ earned, attempted }: Evidence, grade: CourseGrade | undefined
 // How sure it is grows with the volume of answers, in units out of
 // CERTAINTY_FULL_UNITS, on top of the course grades:
 //   - course grades give at most GRADES_CERTAINTY, all ten filled in,
-//   - a quick exercise is one unit, at most QUICK_CAP_PER_COURSE per course
-//     and QUICK_CAP_TOTAL in all, so quick exercises alone stay "epävarma",
-//   - a scored open task is OPEN_TASK_UNITS, however many points it has.
+//   - every exercise answered is one unit: a quick exercise (at most
+//     QUICK_CAP_PER_COURSE per course, so they have to spread out) or a
+//     scored open task, however many points it has.
+// About 110 exercises make it Kohtalainen and about 200 Varma.
 //
 // A quick exercise is easier than the exam, so for the prediction a right
 // answer is worth QUICK_EXAM_VALUE of an exam task's points: quick
 // exercises alone can lift a course to about E, open tasks beyond.
 export const QUICK_EXAM_VALUE = 0.6
-export const CERTAINTY_FULL_UNITS = 120
-export const QUICK_CAP_PER_COURSE = 6
-export const QUICK_CAP_TOTAL = 25
-export const OPEN_TASK_UNITS = 4
+export const CERTAINTY_FULL_UNITS = 290
+export const QUICK_CAP_PER_COURSE = 15
 export const GRADES_CERTAINTY = 0.2
 
 // Words for the certainty: under half Epävarma, then Kohtalainen, from 75 %
@@ -263,12 +262,9 @@ export function countQuick(quick: PredictionEvidence['quick']): number {
 }
 
 export function getPredictionCertainty({ quick, tasks, grades }: PredictionEvidence): number {
-  const quickCounted = Math.min(
-    QUICK_CAP_TOTAL,
-    Object.values(quick).reduce((sum, count) => sum + Math.min(QUICK_CAP_PER_COURSE, count ?? 0), 0),
-  )
+  const quickCounted = Object.values(quick).reduce((sum, count) => sum + Math.min(QUICK_CAP_PER_COURSE, count ?? 0), 0)
   const fromGrades = (GRADES_CERTAINTY * grades) / COURSES.length
-  return Math.min(1, fromGrades + (1 - GRADES_CERTAINTY) * ((quickCounted + tasks * OPEN_TASK_UNITS) / CERTAINTY_FULL_UNITS))
+  return Math.min(1, fromGrades + (1 - GRADES_CERTAINTY) * ((quickCounted + tasks) / CERTAINTY_FULL_UNITS))
 }
 
 function predictedShare({ earned, attempted }: Evidence, grade: CourseGrade | undefined): number {

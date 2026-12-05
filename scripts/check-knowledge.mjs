@@ -190,10 +190,12 @@ try {
       K.getPredictionCertainty({ quick: Object.fromEntries(COURSES.map(({ code }) => [code, quickPerCourse])), tasks, grades })
     const pct = (value) => `${Math.round(value * 100)} %`
     check(cert(0, 0) <= 0.2, `all ten grades alone: at most 20 % (${pct(cert(0, 0))})`)
-    check(cert(100, 0) < K.CERTAINTY_KOHTALAINEN, `any number of quick exercises alone stay Epävarma (${pct(cert(100, 0))})`)
-    check(cert(0, 4) < K.CERTAINTY_KOHTALAINEN, `grades and four open tasks are Epävarma (${pct(cert(0, 4))})`)
-    check(cert(6, 5) >= K.CERTAINTY_KOHTALAINEN && cert(6, 5) < K.CERTAINTY_VARMA, `grades, quick cap and five open tasks are Kohtalainen (${pct(cert(6, 5))})`)
-    check(cert(6, 15) >= K.CERTAINTY_VARMA, `grades, quick cap and fifteen open tasks are Varma (${pct(cert(6, 15))})`)
+    check(cert(10, 0) < K.CERTAINTY_KOHTALAINEN, `100 exercises are Epävarma (${pct(cert(10, 0))})`)
+    check(cert(10, 10) >= K.CERTAINTY_KOHTALAINEN, `110 exercises are Kohtalainen (${pct(cert(10, 10))})`)
+    check(cert(15, 40) < K.CERTAINTY_VARMA, `190 exercises are not yet Varma (${pct(cert(15, 40))})`)
+    check(cert(15, 50) >= K.CERTAINTY_VARMA, `200 exercises are Varma (${pct(cert(15, 50))})`)
+    check(cert(100, 0) < K.CERTAINTY_VARMA, `quick exercises alone never reach Varma (${pct(cert(100, 0))})`)
+    check(K.getPredictionCertainty({ quick: { MAA2: 200 }, tasks: 0, grades: 0 }) === K.QUICK_CAP_PER_COURSE * 0.8 / K.CERTAINTY_FULL_UNITS, 'quick exercises are capped per course')
   }
 
   console.log('\nKaava')
