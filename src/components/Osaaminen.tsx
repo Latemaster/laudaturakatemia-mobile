@@ -11,12 +11,14 @@ import type { CourseGrade, CourseGrades } from '../data/courseGrades'
 import { getCoursePoints, getTargetProgress } from '../data/coursePoints'
 import type { FoundGap } from '../data/foundGap'
 import {
-  CERTAINTY_FULL_POINTS,
   CERTAINTY_KOHTALAINEN,
   CERTAINTY_VARMA,
+  OPEN_TASK_UNITS,
   QUICK_CAP_PER_COURSE,
   QUICK_CAP_TOTAL,
+  countQuick,
   type Knowledge,
+  type PredictionEvidence,
 } from '../data/knowledge'
 import { getCheckpointProgress, pointsLabel, usePointsEarned, usePointsTotal } from '../data/points'
 import ActivityRings, { RING_COLORS, useRingsState } from './ActivityRings'
@@ -96,6 +98,11 @@ function CertaintyBar({ certainty, known }: { certainty: number; known: boolean 
       </div>
     </div>
   )
+}
+
+// What the certainty rests on, under its bar.
+function evidenceLine({ grades, quick, tasks }: PredictionEvidence): string {
+  return `Pohjana ${grades}/10 kurssiarvosanaa, ${countQuick(quick)} pikatehtävää ja ${tasks} avointa tehtävää.`
 }
 
 // One ring's box under the rings, with a dot in the ring's colour: where
@@ -203,10 +210,10 @@ export default function Osaaminen({
         <li>Kurssi, josta ei ole arvosanaa eikä vastauksia, lasketaan nollaksi.</li>
       </ul>
       <p className="mb-2">
-        Varmuus kasvaa vastauksistasi. Pelkät kurssiarvosanat antavat enintään 10 %. Täysi varmuus vaatii{' '}
-        {CERTAINTY_FULL_POINTS} pistettä vastauksia: avoin tehtävä antaa pisteensä, pikatehtävä yhden pisteen,
-        mutta niitä lasketaan enintään {QUICK_CAP_PER_COURSE} kurssia kohden ja {QUICK_CAP_TOTAL} kaikkiaan. Alle
-        puolivälin arvio on epävarma, 50–75 % kohtalainen ja siitä ylöspäin varma.
+        Varmuus kasvaa sitä mukaa, kun teet tehtäviä. Pelkät kurssiarvosanat antavat enintään 20 %. Avoin tehtävä
+        painaa {OPEN_TASK_UNITS} pikatehtävän verran. Pikatehtäviä lasketaan enintään {QUICK_CAP_PER_COURSE} kurssia
+        kohden ja {QUICK_CAP_TOTAL} kaikkiaan, joten pelkillä pikatehtävillä arvio jää epävarmaksi. Alle puolivälin
+        arvio on epävarma, 50–75 % kohtalainen ja siitä ylöspäin varma.
       </p>
       <p>
         Kurssien Keskity- ja Vahva-merkit vertaavat osaamistasi ja edistymistäsi siihen, mitä tavoitteesi vaatii
@@ -345,6 +352,7 @@ export default function Osaaminen({
                 )}
                 <div className="mt-4">
                   <CertaintyBar certainty={overall.certainty} known={overall.known} />
+                  {overall.known && <p className="mt-1 text-[11px] text-ink-dim">{evidenceLine(overall.evidence)}</p>}
                 </div>
               </>
             )}

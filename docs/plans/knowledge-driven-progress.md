@@ -63,7 +63,7 @@ Per course it is the knowledge formula with two changes (`knowledge.ts`, `course
 
 Course knowledge for the flags and the feed is unchanged.
 
-**Certainty** comes from evidence points out of 120 (`getPredictionCertainty`): each scored open task gives its points; a quick exercise gives 1, at most 6 per course and 30 in all; course grades give at most 10 % (all ten filled). In words: Epävarma under 50 %, Kohtalainen 50–75 %, Varma from 75 %. So grades alone, or quick exercises alone, are always Epävarma; Kohtalainen needs open tasks too. The card also opens the esitiedot.
+**Certainty** grows with the volume of answers (`getPredictionCertainty`): course grades give at most 20 % (all ten filled). The other 80 % fills by units out of 120: a quick exercise is 1 unit, at most 6 per course and 25 in all; a scored open task is 4 units, whatever its points. In words: Epävarma under 50 %, Kohtalainen 50–75 %, Varma from 75 %. So grades alone are 20 %, quick exercises alone top out at 37 %, Kohtalainen needs the quick cap plus about five open tasks, Varma about fifteen. Under the bar the card says what it rests on: grades, quick exercises and open tasks counted. The card also opens the esitiedot.
 
 **Found gap.** When an answer lowers the shown percentage and its course is below 65 %, Osaaminen says "Löytyi aukko: MAA6 Derivaatta" and the course leads the feed. It ends when the course is back at its earlier percentage. Stored in `laudatur.foundGap`.
 
@@ -82,8 +82,8 @@ Course knowledge for the flags and the feed is unchanged.
 
 | Student | Flags | Prediction | Certainty | Ring | First ten tasks |
 | --- | --- | --- | --- | --- | --- |
-| 11/12 right in each of MAA2-5, rest empty | MAA2-5 Vahva, rest none | B (22 %) | 20 % | 44 / 150 p | MAA 6 7 2 9 6 7 9 6 3 7 |
-| Grades only (10 9 8 7 5 4 6 7 8 5) | MAA2-3 Vahva; MAA5-7, MAA9 Keskity | B (27 %) | 10 % | 0 / 150 p | MAA 7 6 3 5 7 6 5 7 2 6 |
+| 11/12 right in each of MAA2-5, rest empty | MAA2-5 Vahva, rest none | B (22 %) | 16 % | 44 / 150 p | MAA 6 7 2 9 6 7 9 6 3 7 |
+| Grades only (10 9 8 7 5 4 6 7 8 5) | MAA2-3 Vahva; MAA5-7, MAA9 Keskity | B (27 %) | 20 % | 0 / 150 p | MAA 7 6 3 5 7 6 5 7 2 6 |
 | New student | none | – | 0 % | 0 / 150 p | MAA 2 3 6 2 3 6 2 3 6 7 |
 
 MAA8 is not in the app, so "MAA6-8" is MAA6 and MAA7.

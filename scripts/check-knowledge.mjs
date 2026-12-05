@@ -135,7 +135,7 @@ try {
     check(knowledge.courses.MAA2.pct === 90 && knowledge.courses.MAA5.pct === 50 && knowledge.courses.MAA7.pct === 10, 'grades 10, 7, 4 are 90, 50, 10 %')
     check(flags.MAA2 === 'strong' && flags.MAA7 === 'focus', 'grade 10 is Vahva, grade 4 in a plan course is Keskity')
     check(flags.MAA12 === null, 'grade 5 in MAA12, only "jos aikaa" for M, is no Keskity')
-    check(overall.certainty === K.GRADES_CERTAINTY && ring.counted === 0, 'grades alone: certainty 10 %, ring empty')
+    check(overall.certainty === K.GRADES_CERTAINTY && ring.counted === 0, 'grades alone: certainty 20 %, ring empty')
     const first = counts(tasks.slice(0, 10))
     check((first.MAA7 ?? 0) >= 2 && (first.MAA6 ?? 0) >= 2, 'the weakest central courses lead the feed')
     check((first.MAA2 ?? 0) + (first.MAA3 ?? 0) === 2, 'two of ten are review of the strong courses')
@@ -186,9 +186,14 @@ try {
     const after = K.computeKnowledge(state, all(8)).overall
     check(after.pct >= before.pct, `grades 8, then 4/6 quick right per course: prediction does not drop (${before.pct} → ${after.pct} %)`)
     check(after.certainty < K.CERTAINTY_KOHTALAINEN, `60 quick exercises are still Epävarma (${Math.round(after.certainty * 100)} %)`)
-    check(K.getPredictionCertainty({ quick: {}, taskPoints: 54, grades: 10 }) >= K.CERTAINTY_KOHTALAINEN, 'grades + 54 open-task points: Kohtalainen')
-    check(K.getPredictionCertainty({ quick: {}, taskPoints: 84, grades: 10 }) >= K.CERTAINTY_VARMA, 'grades + 84 open-task points: Varma')
-    check(K.getPredictionCertainty({ quick: { MAA2: 40 }, taskPoints: 0, grades: 0 }) === K.QUICK_CAP_PER_COURSE / K.CERTAINTY_FULL_POINTS, 'quick exercises are capped per course')
+    const cert = (quickPerCourse, tasks, grades = 10) =>
+      K.getPredictionCertainty({ quick: Object.fromEntries(COURSES.map(({ code }) => [code, quickPerCourse])), tasks, grades })
+    const pct = (value) => `${Math.round(value * 100)} %`
+    check(cert(0, 0) <= 0.2, `all ten grades alone: at most 20 % (${pct(cert(0, 0))})`)
+    check(cert(100, 0) < K.CERTAINTY_KOHTALAINEN, `any number of quick exercises alone stay Epävarma (${pct(cert(100, 0))})`)
+    check(cert(0, 4) < K.CERTAINTY_KOHTALAINEN, `grades and four open tasks are Epävarma (${pct(cert(0, 4))})`)
+    check(cert(6, 5) >= K.CERTAINTY_KOHTALAINEN && cert(6, 5) < K.CERTAINTY_VARMA, `grades, quick cap and five open tasks are Kohtalainen (${pct(cert(6, 5))})`)
+    check(cert(6, 15) >= K.CERTAINTY_VARMA, `grades, quick cap and fifteen open tasks are Varma (${pct(cert(6, 15))})`)
   }
 
   console.log('\nKaava')
