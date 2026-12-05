@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { COURSES } from '../data/courses'
 import { getCoursePoints, getCourseProgressPct } from '../data/coursePoints'
+import { getCourseFlags } from '../data/courseFlags'
 import type { Knowledge } from '../data/knowledge'
+import type { TargetGrade } from '../data/studyPlans'
 import { usePointsEarned } from '../data/points'
 import CourseProgressBar from '../components/CourseProgressBar'
 import InfoToggle from '../components/InfoToggle'
-import KnowledgeBlob, { KnowledgeLegend } from '../components/KnowledgeBlob'
-import { knowledgeBorder } from '../components/knowledgeColors'
+import CourseFlagBadge, { CourseFlagLegend, flagBorder } from '../components/CourseFlagBadge'
 import type { TopicCode } from '../types'
 import { COURSE_VIEWS, ETUSIVU_PAGES, type AppSection, type CourseView, type EtusivuPage } from './sections'
 
@@ -18,6 +19,7 @@ interface DesktopSidebarProps {
   courseView: CourseView
   onSelectCourseView: (code: TopicCode, view: CourseView) => void
   knowledge: Knowledge
+  targetGrade: TargetGrade
 }
 
 const COLLAPSED_KEY = 'laudatur.sidebarCollapsed'
@@ -55,8 +57,10 @@ export default function DesktopSidebar({
   courseView,
   onSelectCourseView,
   knowledge,
+  targetGrade,
 }: DesktopSidebarProps) {
   const points = getCoursePoints(usePointsEarned())
+  const flags = getCourseFlags(knowledge, targetGrade, points)
   const [openCourse, setOpenCourse] = useState<TopicCode | null>(selectedCourse)
   // Folds down to a thin strip to give the content panel the room.
   const [collapsed, setCollapsed] = useState(loadCollapsed)
@@ -118,9 +122,9 @@ export default function DesktopSidebar({
       {section === 'kurssit' && (
         <>
           <div className="mb-5 flex flex-wrap items-center gap-2 pl-3 text-xs text-ink-dim">
-            Reunan väri kertoo osaamisesi.
-            <InfoToggle label="Mitä osaamisesi tarkoittaa">
-              <KnowledgeLegend />
+            Keskity vai vahva?
+            <InfoToggle label="Mitä merkit tarkoittavat">
+              <CourseFlagLegend />
             </InfoToggle>
           </div>
           <ul className="flex flex-col gap-4">
@@ -135,9 +139,9 @@ export default function DesktopSidebar({
                     aria-expanded={open}
                     className={`relative w-full rounded-xl px-3 pb-2 pt-3.5 text-left text-sm font-semibold transition-colors ${
                       open ? 'bg-surface text-accent shadow-sm' : 'bg-surface/60 text-ink hover:bg-surface'
-                    } ${knowledgeBorder(knowledge.courses[course.code])}`}
+                    } ${flagBorder(flags[course.code])}`}
                   >
-                    <KnowledgeBlob course={knowledge.courses[course.code]} />
+                    <CourseFlagBadge flag={flags[course.code]} />
                     <span className="block truncate">
                       {course.code} · <span className="font-medium">{course.name}</span>
                     </span>

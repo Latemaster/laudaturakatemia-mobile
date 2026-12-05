@@ -148,37 +148,8 @@ export function getCardThemes(cardId: string): Theme[] {
   return (TAGGED_CARDS.get(cardId)?.themes ?? []).map((id) => THEME_MAP[id]).filter((theme) => theme !== undefined)
 }
 
-// ---------------------------------------------------------------------------
-// Levels
-// ---------------------------------------------------------------------------
-
-export type KnowledgeLevel = 'heikko' | 'kehittyvä' | 'kohtalainen' | 'vahva' | 'erinomainen'
-
-export interface KnowledgeLevelInfo {
-  level: KnowledgeLevel
-  label: string
-  // Lowest whole percentage of the level.
-  min: number
-}
-
-// Listed high to low; a percentage belongs to the first level it reaches.
-export const KNOWLEDGE_LEVELS: KnowledgeLevelInfo[] = [
-  { level: 'erinomainen', label: 'Erinomainen', min: 85 },
-  { level: 'vahva', label: 'Vahva', min: 65 },
-  { level: 'kohtalainen', label: 'Kohtalainen', min: 45 },
-  { level: 'kehittyvä', label: 'Kehittyvä', min: 25 },
-  { level: 'heikko', label: 'Heikko', min: 0 },
-]
-
-// Vahva and up: a strong course gets light review in the feed.
+// A strong course gets light review in the feed.
 export const STRONG_PCT = 65
-
-// Erinomainen needs real answers, so a level from the course grade alone
-// stops at Vahva.
-export function getKnowledgeLevel(pct: number, gradeOnly = false): KnowledgeLevelInfo {
-  const levels = gradeOnly ? KNOWLEDGE_LEVELS.slice(1) : KNOWLEDGE_LEVELS
-  return levels.find((band) => pct >= band.min) ?? levels[levels.length - 1]
-}
 
 // ---------------------------------------------------------------------------
 // Scores
@@ -203,10 +174,6 @@ export interface ThemeScore extends Score {
 
 export interface CourseKnowledge extends Score {
   code: TopicCode
-  // Known from the course grade alone: shown lighter.
-  gradeOnly: boolean
-  // null when not known.
-  level: KnowledgeLevelInfo | null
   themes: ThemeScore[]
 }
 
@@ -273,12 +240,9 @@ export function computeKnowledge(state: KnowledgeState, courseGrades: CourseGrad
   const courses = {} as Record<TopicCode, CourseKnowledge>
   for (const { code } of COURSES) {
     const score = scoreOf(byCourse.get(code) ?? NO_EVIDENCE, courseGrades[code])
-    const gradeOnly = score.known && score.attempted === 0
     courses[code] = {
       ...score,
       code,
-      gradeOnly,
-      level: score.known ? getKnowledgeLevel(score.pct, gradeOnly) : null,
       themes: getCourseThemes(code).map((theme) => themes[theme.id]),
     }
   }

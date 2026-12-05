@@ -6,13 +6,13 @@ import type { CourseGrade, CourseGrades } from '../data/courseGrades'
 import type { TargetGrade } from '../data/studyPlans'
 import { getCoursePoints, getCourseProgressPct } from '../data/coursePoints'
 import { FEED_DIFFICULTIES, getFeedCourses, type FeedPrefs } from '../data/feed'
+import { getCourseFlags } from '../data/courseFlags'
 import type { Knowledge } from '../data/knowledge'
 import { usePointsEarned } from '../data/points'
 import EsitiedotView from './EsitiedotView'
 import InfoToggle from './InfoToggle'
 import CourseProgressBar from './CourseProgressBar'
-import KnowledgeBlob from './KnowledgeBlob'
-import { knowledgeBorder } from './knowledgeColors'
+import CourseFlagBadge, { flagBorder } from './CourseFlagBadge'
 import { ChevronDownIcon, ChevronRightIcon, PlusIcon, SlidersIcon, XIcon } from './icons'
 import { useLayout } from '../layout/LayoutContext'
 import type { TopicCode } from '../types'
@@ -91,6 +91,7 @@ export default function FeedInfo({
   const courses = getFeedCourses(targetGrade, prefs, knowledge, gapCode)
   const ownOrder = prefs.courses !== null
   const points = getCoursePoints(usePointsEarned())
+  const flags = getCourseFlags(knowledge, targetGrade, points)
   const addable = COURSES.filter((course) => !courses.includes(course.code))
   const gradesFilled = COURSES.filter((course) => courseGrades[course.code] !== undefined).length
 
@@ -244,15 +245,15 @@ export default function FeedInfo({
       <p className="mb-3 text-xs">
         {ownOrder
           ? 'Oma järjestyksesi. Ylimmät tulevat syötteessä ensin.'
-          : 'Järjestys seuraa osaamistasi, jonka reunan väri kertoo. Jos muutat järjestystä, omasi jää voimaan.'}
+          : 'Järjestys seuraa osaamistasi ja tavoitettasi. Jos muutat järjestystä, omasi jää voimaan.'}
       </p>
       <ol className="mb-4 mt-5 flex flex-col gap-4">
         {courses.map((code, index) => (
           <li
             key={code}
-            className={`relative rounded-2xl bg-surface-2 pb-2.5 pl-2.5 pr-1.5 pt-3.5 ${knowledgeBorder(knowledge.courses[code])}`}
+            className={`relative rounded-2xl bg-surface-2 pb-2.5 pl-2.5 pr-1.5 pt-3.5 ${flagBorder(flags[code])}`}
           >
-            <KnowledgeBlob course={knowledge.courses[code]} />
+            <CourseFlagBadge flag={flags[code]} />
             <div className="flex items-center gap-1.5">
               <span className="w-4 shrink-0 text-xs font-semibold text-ink-dim/70">{index + 1}</span>
               <span className="min-w-0 flex-1">

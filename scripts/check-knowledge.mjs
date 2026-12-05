@@ -1,4 +1,4 @@
-// Checks the knowledge levels, the target ring, the predicted grade and the
+// Checks the knowledge scores, the Keskity / Vahva flags, the target ring, the predicted grade and the
 // Suositellut mix (docs/plans/knowledge-driven-progress.md) on a few example
 // students, and prints what each of them would see.
 //
@@ -50,6 +50,7 @@ try {
   const F = await load('feed')
   const P = await load('coursePoints')
   const G = await load('foundGap')
+  const Fl = await load('courseFlags')
   const { predictGrade } = await load('grade')
   const { COURSES } = await load('courses')
   const { getExerciseCards } = await load('cards')
@@ -90,12 +91,15 @@ try {
     console.log(`\n${title} (tavoite ${target})`)
     const knowledge = K.computeKnowledge(state, grades)
     const { overall } = knowledge
-    const ring = P.getTargetProgress(target, P.getCoursePoints(earnedFrom(state)))
+    const points = P.getCoursePoints(earnedFrom(state))
+    const ring = P.getTargetProgress(target, points)
+    const flags = Fl.getCourseFlags(knowledge, target, points)
+    const FLAG_LABEL = { focus: 'Keskity', strong: 'Vahva' }
     console.log(
       '  kurssit:',
       COURSES.map(({ code }) => {
         const c = knowledge.courses[code]
-        return `${code} ${c.level ? `${c.level.label}${c.gradeOnly ? '*' : ''} ${c.pct}%` : 'ei tietoa'}`
+        return `${code} ${c.known ? `${c.pct}%${flags[code] ? ` ${FLAG_LABEL[flags[code]]}` : ''}` : 'ei tietoa'}`
       }).join(', '),
     )
     console.log(
@@ -105,7 +109,7 @@ try {
     const feed = F.getRecommendedCards(target, prefs, knowledge, state.attempts, { quick: true, long: false })
     const tasks = tasksOf(feed)
     console.log('  syötteen 10 ensimmäistä:', tasks.slice(0, 10).map((c) => c.topic.code.slice(3)).join(' '))
-    return { knowledge, overall, ring, tasks }
+    return { knowledge, overall, ring, tasks, flags }
   }
 
   // --- The three cases ------------------------------------------------------
@@ -113,9 +117,9 @@ try {
   {
     let state = K.EMPTY_KNOWLEDGE
     for (const code of ['MAA2', 'MAA3', 'MAA4', 'MAA5']) state = answer(state, code, 12, 11)
-    const { knowledge, overall, ring, tasks } = report('Vahva MAA2–5, tyhjä MAA6–7', state, {})
-    check(['MAA2', 'MAA3', 'MAA4', 'MAA5'].every((c) => knowledge.courses[c].level.label === 'Erinomainen'), 'MAA2–5 Erinomainen')
-    check(knowledge.courses.MAA6.level === null && knowledge.courses.MAA7.level === null, 'MAA6–7 ei tietoa')
+    const { knowledge, overall, ring, tasks, flags } = report('Vahva MAA2–5, tyhjä MAA6–7', state, {})
+    check(['MAA2', 'MAA3', 'MAA4', 'MAA5'].every((c) => flags[c] === 'strong'), 'MAA2–5 Vahva')
+    check(!knowledge.courses.MAA6.known && flags.MAA6 === null && flags.MAA7 === null, 'MAA6–7 ei tietoa, no flag')
     check(predictGrade(overall.pct).letter === 'C', 'four of ten courses predict C, not L')
     check(ring.progress < 1, 'four courses do not close the ring')
     const first = counts(tasks.slice(0, 10))
@@ -126,11 +130,10 @@ try {
 
   {
     const grades = { MAA2: 10, MAA3: 9, MAA4: 8, MAA5: 7, MAA6: 5, MAA7: 4, MAA9: 6, MAA10: 7, MAA11: 8, MAA12: 5 }
-    const { knowledge, overall, ring, tasks } = report('Vain kurssiarvosanat', K.EMPTY_KNOWLEDGE, grades)
-    const levels = COURSES.map(({ code }) => knowledge.courses[code])
-    check(levels.every((c) => c.gradeOnly && c.level.label !== 'Erinomainen'), 'all grade-only, none Erinomainen')
+    const { knowledge, overall, ring, tasks, flags } = report('Vain kurssiarvosanat', K.EMPTY_KNOWLEDGE, grades)
     check(knowledge.courses.MAA2.pct === 90 && knowledge.courses.MAA5.pct === 50 && knowledge.courses.MAA7.pct === 10, 'grades 10, 7, 4 are 90, 50, 10 %')
-    check(knowledge.courses.MAA2.level.label === 'Vahva', 'grade 10 is capped at Vahva')
+    check(flags.MAA2 === 'strong' && flags.MAA7 === 'focus', 'grade 10 is Vahva, grade 4 in a plan course is Keskity')
+    check(flags.MAA12 === null, 'grade 5 in MAA12, only "jos aikaa" for M, is no Keskity')
     check(overall.certainty === 0 && ring.counted === 0, 'certainty 0, ring empty: grades give neither')
     const first = counts(tasks.slice(0, 10))
     check((first.MAA7 ?? 0) >= 2 && (first.MAA6 ?? 0) >= 2, 'the weakest central courses lead the feed')
@@ -147,10 +150,28 @@ try {
 
   // --- Rules ----------------------------------------------------------------
 
-  console.log('\nTasot ja kaava')
-  for (const [pct, label] of [[0, 'Heikko'], [24, 'Heikko'], [25, 'Kehittyvä'], [44, 'Kehittyvä'], [45, 'Kohtalainen'], [64, 'Kohtalainen'], [65, 'Vahva'], [84, 'Vahva'], [85, 'Erinomainen'], [100, 'Erinomainen']]) {
-    check(K.getKnowledgeLevel(pct).label === label, `${pct} % = ${label}`)
+  console.log('\nMerkit')
+  {
+    const flag = (grade, code, target, progress = 0) => {
+      const course = K.computeKnowledge(K.EMPTY_KNOWLEDGE, { [code]: grade }).courses[code]
+      return Fl.getCourseFlag(course, Fl.getFlagRelevance(target).get(code) ?? 0, progress, target)
+    }
+    check(flag(5, 'MAA4', 'B') === 'focus', 'B: grade 5 in MAA4 is Keskity')
+    check(flag(6, 'MAA4', 'B') === null, 'B: grade 6 in MAA4 has no flag')
+    check(flag(5, 'MAA9', 'B') === null, 'B: grade 5 in MAA9, not in the plan, has no flag')
+    check(flag(5, 'MAA12', 'M') === null, 'M: grade 5 in MAA12, only "jos aikaa", has no flag')
+    check(flag(5, 'MAA12', 'L') === 'focus', 'L: grade 5 in MAA12 is Keskity')
+    check(flag(7, 'MAA2', 'B') === 'strong', 'B: grade 7 in MAA2 is Vahva')
+    check(flag(7, 'MAA2', 'M') === 'focus', 'M: grade 7 in MAA2 is Keskity')
+    check(flag(8, 'MAA2', 'M') === null, 'M: grade 8 in MAA2 has no flag')
+    check(flag(9, 'MAA2', 'M') === 'strong', 'M: grade 9 in MAA2 is Vahva')
+    check(flag(10, 'MAA2', 'L') === 'strong', 'L: grade 10 is Vahva')
+    check(flag(9, 'MAA2', 'L') === null, 'L: grade 9 has no flag')
+    check(flag(5, 'MAA4', 'B', 100) === null, 'B: grade 5 in MAA4 with the course done is no longer Keskity')
+    check(flag(8, 'MAA2', 'M', 100) === 'strong', 'M: grade 8 and the course done is Vahva')
   }
+
+  console.log('\nKaava')
   {
     const one = K.computeKnowledge(answer(K.EMPTY_KNOWLEDGE, 'MAA7', 1, 1), {}).courses.MAA7
     check(one.pct === 100, 'one right answer, no grade: 100 %')

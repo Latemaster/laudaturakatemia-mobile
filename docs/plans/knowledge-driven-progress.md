@@ -1,4 +1,4 @@
-# Knowledge levels, points and predicted grade
+# Course knowledge, flags, points and predicted grade
 
 Three things that used to share one number are separate:
 
@@ -19,19 +19,22 @@ Code: `src/data/knowledge.ts`, `coursePoints.ts`, `foundGap.ts`, `feed.ts`, `poi
 - **earned / attempted** are points: what the student got, out of what was on offer in the tasks they tried. A quick exercise is 1 point. An open task counts its Pisteytys once every criterion is marked and saved. Tasks without a rubric give no evidence.
 - **Only the first attempt at a card counts.** Points keep the best score, so a retry can still earn points; it just says nothing about knowledge once the solution has been shown.
 - **prior** is the course grade: 4 is 10 %, 7 is 50 %, 10 is 90 %, linear. `priorWeight` is 2 points (two quick exercises). Without a grade it is 0, so one right answer is 100 %.
-- Without a grade and without attempts there is no level: "ei tietoa".
+- Without a grade and without attempts the course is "ei tietoa".
 
 The same formula runs per theme, with the course's grade as the prior.
 
-| Level | Percentage |
-| --- | --- |
-| Heikko | under 25 |
-| Kehittyvä | 25-45 |
-| Kohtalainen | 45-65 |
-| Vahva | 65-85 |
-| Erinomainen | 85 and over |
+## Course flags: Keskity and Vahva
 
-The level colours the edge of the course's box, red to dark green, and is named on a blob in its corner. A level from the grade alone has a paler edge and an outlined blob, and stops at Vahva. Only the label is capped; the percentage (90 for a 10) is used as it is.
+A course's box carries at most one flag: **Keskity** (red edge and badge) or **Vahva** (green). Everything else is plain. Code: `src/data/courseFlags.ts`.
+
+    readiness = knowledge + 0.15 x progress
+    required  = B 40 %, C 50 %, M 60 %, E 70 %, L 80 %
+
+- **Vahva**: readiness at least required + 10 points, but never more than 85 % is asked (a 10 is Vahva even for L). Compared in whole percentages.
+- **Keskity**: (required - readiness) x (0.5 + 0.5 x relevance) is at least 0.08. Relevance is the course's plan relevance; a course outside the plan, or only in an optional tier ("Kertaa jos aikaa" for M, "Lisänä" for E), never gets Keskity.
+- A course with neither a grade nor answers has no flag.
+
+So the same grades flag differently by goal: a 5 in MAA4 is Keskity for B, a 6 is not; for M a 7 in MAA2 is Keskity, an 8 plain, a 9 Vahva. Collecting a course's points pushes it out of Keskity and towards Vahva.
 
 **Certainty** = attempted / (2 + attempted): the share of the estimate that rests on answers. It is the certainty bar and the feed's uncertainty boost.
 
@@ -55,26 +58,26 @@ Mean of the ten courses' percentages, equally weighted, through `predictGrade`. 
 
 The certainty bar is the mean of the courses' certainties, from epävarma to varma. In words it is Epävarma, Kohtalainen or Varma arvio, a third of the bar each. The card also opens the esitiedot.
 
-**Found gap.** When an answer lowers the shown percentage and its course is below Vahva, Osaaminen says "Löytyi aukko: MAA6 Derivaatta" and the course leads the feed. It ends when the course is back at its earlier percentage. Stored in `laudatur.foundGap`.
+**Found gap.** When an answer lowers the shown percentage and its course is below 65 %, Osaaminen says "Löytyi aukko: MAA6 Derivaatta" and the course leads the feed. It ends when the course is back at its earlier percentage. Stored in `laudatur.foundGap`.
 
 ## Suositellut feed
 
     priority = (1 - knowledge) x (0.5 + 0.5 x (1 - certainty)) x relevance
 
-- The plan's courses fall into three groups: below Vahva, no data, strong. Each is ranked by priority (`getThemePriority`), ties in plan order; an unknown course counts as knowledge 0. A found gap goes first. Syötteen asetukset lists the groups in that order, so the list matches what the feed gives.
+- The plan's courses fall into three groups: below 65 %, no data, strong. Each is ranked by priority (`getThemePriority`), ties in plan order; an unknown course counts as knowledge 0. A found gap goes first. Syötteen asetukset lists the groups in that order, so the list matches what the feed gives.
 - Inside a course the weakest theme's quick exercises come first. Long tasks run from easy to hard (only MAA2's are tagged with themes).
-- Every ten tasks: 7 from courses below Vahva, 2 from strong courses, 1 from a course with no data. The three highest-ranked courses of each group take turns.
+- Every ten tasks: 7 from courses below 65 %, 2 from strong courses, 1 from a course with no data. The three highest-ranked courses of each group take turns.
 - At most 3 of ten from one course. When a group has nothing left, its turns go to the next group; the cap gives way only when too few courses have tasks left.
 - A student's own order in Syötteen asetukset turns all this off and rotates the list as before.
 - Answered cards come last. The order is set when the feed opens, never under the student's thumb.
 
 ## Examples (target M, published content)
 
-| Student | Levels | Prediction | Certainty | Ring | First ten tasks |
+| Student | Flags | Prediction | Certainty | Ring | First ten tasks |
 | --- | --- | --- | --- | --- | --- |
-| 11/12 right in each of MAA2-5, rest empty | MAA2-5 Erinomainen, rest ei tietoa | C (37 %) | 34 % | 44 / 150 p | MAA 6 7 2 9 6 7 9 6 3 7 |
-| Grades only (10 9 8 7 5 4 6 7 8 5) | Vahva to Heikko, all outlined | M (49 %) | 0 % | 0 / 150 p | MAA 7 6 3 5 7 6 5 7 2 6 |
-| New student | all ei tietoa | – | 0 % | 0 / 150 p | MAA 2 3 6 2 3 6 2 3 6 7 |
+| 11/12 right in each of MAA2-5, rest empty | MAA2-5 Vahva, rest none | C (37 %) | 34 % | 44 / 150 p | MAA 6 7 2 9 6 7 9 6 3 7 |
+| Grades only (10 9 8 7 5 4 6 7 8 5) | MAA2-3 Vahva; MAA5-7, MAA9 Keskity | M (49 %) | 0 % | 0 / 150 p | MAA 7 6 3 5 7 6 5 7 2 6 |
+| New student | none | – | 0 % | 0 / 150 p | MAA 2 3 6 2 3 6 2 3 6 7 |
 
 MAA8 is not in the app, so "MAA6-8" is MAA6 and MAA7.
 

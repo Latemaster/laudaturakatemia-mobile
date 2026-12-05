@@ -193,8 +193,8 @@ export default function Osaaminen({
         Varmuus kasvaa, kun ennuste perustuu yhä enemmän vastauksiisi eikä pelkkiin arvosanoihin.
       </p>
       <p>
-        Osaaminen: Heikko alle 25 %, Kehittyvä 25–45 %, Kohtalainen 45–65 %, Vahva 65–85 % ja Erinomainen
-        vähintään 85 %. Vaaleareunainen arvio tulee vain kurssiarvosanasta.
+        Kurssien Keskity- ja Vahva-merkit vertaavat osaamistasi ja edistymistäsi siihen, mitä tavoitteesi vaatii
+        kultakin kurssilta.
       </p>
     </>
   )

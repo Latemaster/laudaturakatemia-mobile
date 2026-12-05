@@ -212,7 +212,7 @@ function App() {
         </div>
       )}
       {section === 'kurssit' && !isDesktop && !selectedCourse && (
-        <CourseList onSelect={setSelectedCourse} knowledge={knowledge} />
+        <CourseList onSelect={setSelectedCourse} knowledge={knowledge} targetGrade={targetGrade} />
       )}
       {section === 'osaaminen' && (
         <Osaaminen
@@ -304,6 +304,7 @@ function App() {
                 setCourseView(view)
               }}
               knowledge={knowledge}
+              targetGrade={targetGrade}
             />
           )}
           {/* The feed's cards are sized to this panel (index.css). */}

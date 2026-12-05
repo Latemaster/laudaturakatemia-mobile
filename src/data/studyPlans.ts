@@ -29,6 +29,8 @@ export interface PlanCourse {
 export interface PlanTier {
   title: string
   note?: string
+  // Only if there is time: its courses never get the Keskity flag.
+  optional?: boolean
   courses: PlanCourse[]
 }
 
@@ -187,6 +189,7 @@ export const STUDY_PLANS: Record<TargetGrade, StudyPlan> = {
       },
       {
         title: 'Kertaa jos aikaa',
+        optional: true,
         note: 'Jos jokin sujuu, opettele se huolellisemmin. Jos jokin on mahdotonta, skippaa.',
         courses: [
           { code: 'MAA10', focus: 'Helpot ja perustehtävät', difficulties: EASY },
@@ -239,6 +242,7 @@ export const STUDY_PLANS: Record<TargetGrade, StudyPlan> = {
       },
       {
         title: 'Lisänä: ei välttämätöntä mutta suositeltavaa',
+        optional: true,
         courses: [
           { code: 'MAA10', focus: 'Vaikeat tehtävät', difficulties: HARD },
           { code: 'MAA11', focus: 'Vaikeat tehtävät', difficulties: HARD },
